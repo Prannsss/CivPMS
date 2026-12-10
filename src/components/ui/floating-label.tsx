@@ -19,6 +19,9 @@ export const floatingControlClasses = cn(
   "placeholder:text-transparent focus:placeholder:text-muted-foreground",
   "disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-muted-foreground",
   "read-only:bg-surface-muted",
+  // Chrome/Safari paint autofilled fields light blue up to the border, under the floated label's
+  // lower half; keep the field's own surface so the label stays readable (owner request 2026-12-10).
+  "autofill:shadow-[inset_0_0_0_1000px_var(--color-surface)] autofill:[-webkit-text-fill-color:var(--color-foreground)]",
 );
 
 // "Floated" = focused, holding a value, or autofilled.
@@ -89,12 +92,15 @@ export function FloatingLabel({ multiline = false, hasLeading = false, alwaysFlo
         className={cn(
           // -top-[5px] + an 11px legend puts the border line at y = 0.5 px, like a plain border.
           "pointer-events-none absolute inset-x-0 -top-[5px] bottom-0 m-0 min-w-0 rounded-md border border-input px-[7px] text-left",
-          "transition-[border-color,box-shadow] duration-200 ease-in-out",
+          "transition-[border-color] duration-200 ease-in-out",
           "peer-enabled:peer-hover:border-muted-foreground",
-          "peer-focus:border-primary peer-focus:ring-[3px] peer-focus:ring-primary/20",
+          // Focus = a 2 px border, no outer halo: a ring (box-shadow) can't be notched, so it would
+          // run through the floated label (owner request 2026-12-10). px-[6px] keeps the notch
+          // aligned with the label when the border grows by 1 px.
+          "peer-focus:border-2 peer-focus:border-primary peer-focus:px-[6px]",
           // An open picker (Select, Combobox, date range) looks focused too.
-          "peer-aria-expanded:border-primary peer-aria-expanded:ring-[3px] peer-aria-expanded:ring-primary/20",
-          "peer-aria-invalid:border-danger peer-aria-invalid:peer-hover:border-danger peer-aria-invalid:peer-focus:ring-danger/20",
+          "peer-aria-expanded:border-2 peer-aria-expanded:border-primary peer-aria-expanded:px-[6px]",
+          "peer-aria-invalid:border-danger peer-aria-invalid:peer-hover:border-danger",
           "peer-disabled:border-border-strong",
           alwaysFloated ? "[&>legend]:max-w-full" : NOTCHED,
         )}
