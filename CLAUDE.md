@@ -16,7 +16,7 @@ CivPMS is a Project Management System for engineering/construction companies (Pr
 | Forms | `react-hook-form` + `zod` v4 (`@hookform/resolvers/zod`) |
 | Data | Supabase (Postgres + RLS, Auth, Storage, Realtime). `@supabase/ssr` for cookies-based sessions |
 | Email | Brevo transactional REST API (plain `fetch`, no SDK) |
-| Dates | ISO date strings `YYYY-MM-DD` for calendar dates; `date-fns` + `@date-fns/tz`; business timezone **Asia/Manila** |
+| Dates | ISO date strings `YYYY-MM-DD` for calendar dates; own date maths in `src/lib/domain/dates.ts` (no date library); business timezone **Asia/Manila** |
 | Lint | **Oxlint** (`npm run lint`, `.oxlintrc.json`, D9); ESLint only for the rules Oxlint lacks (`npm run lint:eslint`) — see `docs/LINTING.md` |
 | Tests | Vitest (pure logic), SQL test scripts (RLS/RPC), Playwright 1.56.1 (e2e, Chromium at `/opt/pw-browsers`) |
 
@@ -135,7 +135,7 @@ npm run check:secrets  # Supabase secret-key guard (also runs in web.yml CI)
 
 - TypeScript strict, no `any` (use generated `Database` types), no `// @ts-ignore`.
 - No secrets in code or commits. `.env.local` is git-ignored; `.env.example` holds placeholders only.
-- Never delete or overwrite files you did not create; move nothing the user owns (`favicon.ico`, `public/logo.svg`, `public/[3-8].png`).
+- Never delete or overwrite files you did not create. (The owner's original mockups 3–8 and logo files are no longer in the repo; mockup numbers below name screens only.)
 - Server-only modules import `server-only`.
 - Every page has loading (skeleton) and error states; every list has an empty state.
 - Commit messages: imperative, scoped (`feat(wbs): …`, `fix(db): …`).

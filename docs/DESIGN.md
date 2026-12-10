@@ -467,8 +467,6 @@ The route layouts already wrap every authenticated page, so feature pages render
 | `(app)/(home)/layout.tsx` → `ConnectedHomeShell` | Top bar: company + "Welcome back, Juan", live bell, user menu, ⌘K palette |
 | `(app)/projects/[projectId]/layout.tsx` → `ConnectedProjectShell` | `getProjectAccess()` (404 when not visible), sidebar (Project Settings for managers only), "Projects / name" breadcrumb |
 | `loading.tsx` / `error.tsx` / `not-found.tsx` | `HomeContentSkeleton`, `ProjectContentSkeleton`, `ProjectFrameSkeleton`; `RouteError` (Try again + reference id); `StatusPage` + `StatusPanel` for 404/403 |
-| `ScreenPlaceholder` | The "This screen is being built" body of routes whose feature hasn't shipped. Replace the whole page. |
-| `ComingNext` + `ReadinessPanel` | Gantt (Phase 2) and S-curve (Phase 3) explainer pages |
 | `InviteCodeForm` | `XXXX-XXXX` input (auto-format), "Join <Company> · <Project>?" preview, then join; redirects to the project or home |
 | `PendingInvitations` | Email invitations for the signed-in user with Accept (confirm when joining a company) / Decline (danger confirm) |
 | `NoCompanyState` | Spec §4.3 "No company yet": invitations, the email to share, invite-code entry |

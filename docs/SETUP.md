@@ -58,7 +58,6 @@ git pull                                    # get the newest commits on that bra
 
 - If `git checkout` says your local changes would be overwritten, save them first with
   `git stash` (bring them back later with `git stash pop`), or discard them if you don't need them.
-- Your own files `favicon.ico`, `public/logo.svg` and `public/3.png` … `public/8.png` are kept as they are.
 
 ## 3. Install packages
 

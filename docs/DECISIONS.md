@@ -9,7 +9,7 @@ Decisions that refine, extend or override `SPEC.md` (Draft v0.2). Newest first w
 | D1 | Deploy plain **Next.js on Vercel** (owner deploys manually). No OpenNext/Cloudflare adapter. Cloudflare may still front the domain for DNS/CDN later. | Owner decision 2026-10-12. Removes Workers limits (3 MB bundle, no `sharp`, no Puppeteer). |
 | D2 | Supabase Cloud project **CivPMS** in `ap-southeast-1` (Singapore). | Owner decision; nearest region to PH (spec §18.7, Q8 partially answered). |
 | D3 | Supabase **publishable/secret keys** instead of legacy anon/service-role env names. | Current Supabase recommendation; independent rotation. |
-| D4 | Product name **CivPMS**, brand blue **#0866FF**, Poppins, black/white backgrounds. | Owner decision (answers Q16 except final logo, which is `public/logo.svg`). |
+| D4 | Product name **CivPMS**, brand blue **#0866FF**, Poppins, black/white backgrounds. | Owner decision (answers Q16; the logo lives in `public/brand/` and `src/app/` icons). |
 | D5 | **Dark mode ships in v1**. Since 2026-11-21 (owner): **light or dark only**, no "System" choice; the theme button flips them in one click with a spin, profile shows Light \| Dark, the user menu has a "Dark mode" toggle. The very first visit still starts from the device setting. | Owner decision; overrides spec §17.1 "light only". Brand blue fails AA as small text on black, so dark mode uses `#4C8DFF` for blue text/links and keeps `#0866FF` for filled buttons. |
 | D6 | `cacheComponents` disabled. | Almost every screen is per-user and dynamic; Suspense streaming + skeletons still apply. |
 | D7 | **Offline mode is out of scope**: no service worker caching, offline queue or background sync. Field forms instead keep what was typed (including picked photos) when a save fails, autosave a local draft, and every save is retry-safe (`client_id`). An installable "Add to Home screen" icon is kept (web manifest + icons only, roadmap P3-25). | Owner decision 2026-10-28. Removes about 14.5 agent-days and the riskiest technology from Phase 4; spec §13 offline items and the §17.2 "offline queue" line are dropped (confirm with the client). See `docs/ROADMAP.md`. |
@@ -45,7 +45,7 @@ Decisions that refine, extend or override `SPEC.md` (Draft v0.2). Newest first w
 | D31 | Project cards add status, derived badges, progress and budget meter; the header shows the company name and logo (spec §4.2) alongside the welcome text. | Visual hierarchy: the home screen should answer "what needs attention?" at a glance. |
 | D32 | The empty blue panel on auth screens carries the white logo mark, value proposition and feature highlights; it is hidden on small screens. | Mockups 3–4 left it as a placeholder. |
 | D33 | Project sidebar keeps the blue identity in light mode; in dark mode it becomes a near-black surface with a blue active item. | A full-height saturated blue panel is harsh on a black page. |
-| D34 | Optimized brand assets are generated from the owner's files (`public/brand/*`, `src/app/icon.png`, `src/app/apple-icon.png`, `src/app/favicon.ico`). The originals (`favicon.ico`, `public/logo.svg`, 420 KB with an embedded raster) are kept untouched. | Page weight. |
+| D34 | Optimized brand assets are generated from the owner's files (`public/brand/*`, `src/app/icon.png`, `src/app/apple-icon.png`, `src/app/favicon.ico`). The originals (`favicon.ico`, `public/logo.svg`, mockups `public/3–8.png`) were removed from the repo on 2026-12-10 (owner keeps them). | Page weight. |
 
 ## Backend (media + cache service)
 

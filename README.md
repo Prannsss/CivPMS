@@ -65,16 +65,14 @@ Demo company "Dela Cruz Builders" (seeded by `supabase/seed/demo.sql`), signed i
 </p>
 
 Every gallery screen also exists as `-light`, `-dark` and `-mobile` (390 px phone):
-[`docs/screenshots/final-*`](docs/screenshots). Per-feature screens: `f1-*` auth & onboarding,
-`f2-*` projects home, `f3-*` project workspace, `f4-*` WBS & calendar, `f5-*` profile, company &
-notifications. Regenerate the gallery with
+[`docs/screenshots/final-*`](docs/screenshots). Regenerate the gallery with
 `FINAL_SHOTS=1 BASE_URL=http://localhost:3000 npx playwright test e2e/final-screenshots.spec.ts`.
 
 ## Stack
 
 Next.js 16 (App Router, React 19, TypeScript strict, Turbopack) on **Vercel** · Tailwind CSS v4 ·
 radix-ui · sonner · cmdk · lucide · next-themes · react-hook-form + zod v4 · **Supabase**
-(Postgres + RLS, Auth, Storage, Realtime, pg_cron) · **Brevo** transactional email · date-fns
+(Postgres + RLS, Auth, Storage, Realtime, pg_cron) · **Brevo** transactional email · own date maths
 (Asia/Manila) · Oxlint · Vitest · Playwright · optional Rust media service on **Render**.
 
 ## Quick start
