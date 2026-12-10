@@ -36,11 +36,11 @@ jobs:
         with:
           persist-credentials: false
 
-      # The runner image ships Node; the app needs >= 20.9 (package.json engines).
-      - name: Check Node version
-        run: |
-          node -v
-          node -e 'const major = Number(process.versions.node.split(".")[0]); if (major < 20) { console.error("Node 20.9+ is required"); process.exit(1); }'
+      # Same Node major as production (Vercel reads package.json "engines": "24.x").
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
 
       - name: Install dependencies
         run: npm ci

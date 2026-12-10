@@ -23,7 +23,7 @@ Related: [`docs/DATABASE.md`](DATABASE.md) (database, migrations from Windows, S
 
 | Tool | Version | Get it |
 |---|---|---|
-| Node.js | **20.9 or newer** (22 LTS recommended) | <https://nodejs.org> → "LTS" installer. Keep "npm" ticked. |
+| Node.js | **24** (the version Vercel runs; `.nvmrc`) | <https://nodejs.org/en/download> → pick **v24** (the newest "LTS" may be a later major). Keep "npm" ticked. |
 | Git for Windows | any recent | <https://git-scm.com/download/win> |
 | A code editor | | VS Code is a good choice: <https://code.visualstudio.com> |
 
