@@ -1,6 +1,6 @@
 # CivPMS — build status & handoff
 
-Last updated: 2026-11-21 · integration branch `main`; each package arrives as a PR the owner opens from a `feat/`, `fix/`, `chore/` or `docs/` branch (D8). The "Decide first" roadmap questions are answered (DECISIONS.md → Owner answers).
+Last updated: 2026-12-10 · integration branch `main`; each package is built on a `feat/`, `fix/`, `chore/` or `docs/` branch and lands on `main` (D8). The "Decide first" roadmap questions are answered (DECISIONS.md → Owner answers).
 **Phases 0–1 (foundations + planning core) are built, merged and verified.** Lessons learned /
 pitfalls live in `CLAUDE.md` → "Known pitfalls" — read them before working.
 
@@ -90,6 +90,21 @@ secret keys, so the demo accounts can't sign in). Run against the live project i
 seeded with a throwaway password; re-run the seed with `DEMO_PASSWORD` so the suite can use it). The
 updated `shell` / `found-shell` assertions are untested until the suite runs with `DEMO_PASSWORD`.
 
+## 2a. Since then (2026-11-28 → 2026-12-10, on `main`)
+
+- Web CI (`.github/workflows/web.yml`), Vercel functions pinned to `sin1`, Vercel deploys `main` only.
+- **Google sign-in is live** (owner confirmed 2026-12-10): Google first on Log in and Sign up, in a
+  small popup (D50). Google creates the account on first use, even from Log in; onboarding step 1
+  then says the account was created with Google.
+- Log in with an unknown email or a wrong password shows one message (Supabase never says which)
+  with a "Create an account" link to sign-up, email prefilled.
+- Email links: the sign-up confirmation template passes `next={{ .RedirectTo }}`, so people who sign
+  up from an invitation return to it after confirming (`emailLinkNext` in
+  `src/components/auth/auth-flow.ts` only follows same-origin URLs). On Vercel a localhost
+  `APP_URL` is ignored, so app emails never link to `localhost`.
+- UI: 56 px outlined fields with floating labels, theme ripple, keyboard shortcuts ("?" lists them),
+  projects list view, resizable sidebar.
+
 ## 3. Not built yet (by design)
 
 - Gantt is read-only and the S-curve has no actual line yet (Stage A, branches above): links, CPM,
@@ -102,8 +117,6 @@ updated `shell` / `found-shell` assertions are untested until the suite runs wit
 
 - Shared `FormField` (react-hook-form `Controller`) wipes text typed before hydration. Forms use
   `register()` instead; add a register-based variant to `src/components/ui`.
-- `supabase/templates/confirm-signup.html` hard-codes `next=/onboarding`; people who sign up from
-  an invitation land in onboarding (the invitation still appears there). Use `{{ .RedirectTo }}`.
 - WBS "add first child" (D21): if clearing the parent's own values fails (e.g. someone edited the
   parent in between), the error is ignored. The values are hidden while the parent has children,
   but would resurface if all children were deleted. Rare; surface it as a warning.
@@ -143,13 +156,21 @@ refuses WBS/calendar edits on Completed/Cancelled projects (`20261023090000_plan
      web app is served from (e.g. a `*.vercel.app` preview domain), comma-separated, exact origins.
 2. **Vercel:** set `NEXT_PUBLIC_MEDIA_API_URL=https://civpms-media.onrender.com` to route profile
    photos through the media service (redeploy after setting it; `NEXT_PUBLIC_*` is build-time). Set
-   `APP_URL=https://civpms.prannsss.dev` so invitation links use the real domain. Also
+   `APP_URL=https://civpms.prannsss.dev` so invitation links use the real domain (a localhost
+   `APP_URL` is ignored on Vercel; without one, the production domain is used). Also
    `SUPABASE_SECRET_KEY`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `CRON_SECRET` (see `docs/SETUP.md`).
 3. **Rotate the Brevo API key** that was pasted in chat; put the new one in `.env.local` / Vercel only.
-4. **Supabase dashboard** (`docs/SETUP.md`): custom SMTP via Brevo (without it, sign-up
-   confirmation emails only reach project team members), enable the **Google** provider (OAuth
-   client in Google Cloud), URL configuration (localhost + `https://civpms.prannsss.dev`), paste
-   `supabase/templates/*`, and consider leaked-password protection.
+4. **Supabase dashboard** (`docs/SETUP.md`). Google provider: **done**. Auth logs show the Site URL
+   is `https://civpms.prannsss.dev` (2026-12-10). Still to do or confirm:
+   - **Redirect URLs** include `https://civpms.prannsss.dev/**` and `http://localhost:3000/**`
+     (otherwise `{{ .RedirectTo }}` falls back to the Site URL and invited sign-ups land in onboarding).
+   - Re-paste **`supabase/templates/confirm-signup.html`** (now `next={{ .RedirectTo }}`) and the
+     other templates if not done since the "Log in" wording change.
+   - Custom SMTP via Brevo (without it, confirmation emails only reach Supabase team members).
+   - Leaked-password protection.
+   - **Email test** (next step): sign up with a real address on `https://civpms.prannsss.dev` →
+     the email's link opens `civpms.prannsss.dev/auth/confirm…` → onboarding; repeat from an
+     invitation link → back on `/invite/…`; Forgot password → `/reset-password`.
 5. **Before production:** run `supabase/seed/demo-cleanup.sql` to remove every `@civpms.test`
    demo/test account (including the `qa-<stamp>-*` golden-path accounts). It deliberately **keeps**
    the owner's own PM account `rhecy@civpms.test` (company RHEngineering) — listed in the script's

@@ -23,12 +23,12 @@ Most take minutes; several block the agent work below. Status is what could be c
 - [ ] **O-4** Backup bucket (Cloudflare R2 or Backblaze B2, write-only keys), an `age` key pair kept offline, GitHub repo secrets → unblocks B-04.
 - [ ] **O-5** Sentry project (free plan); DSN and a build-only token in Vercel → unblocks B-06.
 - [ ] **O-6** Vercel: choose the plan (Pro recommended — Hobby is non-commercial and runs cron once a day), functions region `sin1`, env vars `APP_URL`, `SUPABASE_SECRET_KEY`, `BREVO_*`, `CRON_SECRET`.
-- [ ] **O-7** Supabase Auth URLs: Site URL `https://civpms.prannsss.dev`, redirect `…/auth/callback`, localhost and staging/preview URLs.
+- [ ] **O-7** Supabase Auth URLs: Site URL `https://civpms.prannsss.dev` (auth logs show it is set, 10 Dec); confirm Redirect URLs `https://civpms.prannsss.dev/**` + `http://localhost:3000/**`, then re-paste `confirm-signup.html` (now `next={{ .RedirectTo }}`) and test the emails (HANDOFF §5.4).
 - [ ] **O-8** Brevo sender `no-reply@civpms.prannsss.dev` with SPF/DKIM/DMARC, then Supabase custom SMTP through Brevo (until then sign-up emails only reach Supabase team members).
 - [ ] **O-9** Render `civpms-media`: Health Check Path `/healthz`; set **`NEXT_PUBLIC_MEDIA_API_URL=https://civpms-media.onrender.com` on Vercel** (not set — production uploads go straight to Storage) and redeploy; redeploy Render once to ship the "Log in" wording.
 - [ ] **O-10** Move `rhecy@civpms.test` to a real mailbox before Phase 3 emails.
 - [ ] **O-11** Supabase Vault secrets `app_url` and `cron_secret` (5-minute email dispatcher) — before P3-04.
-- [ ] **O-12** Google sign-in: Google Cloud project, consent screen (Testing), Supabase Google provider — before P4-10.
+- [x] **O-12** Google sign-in: Google Cloud project, consent screen, Supabase Google provider (working, 10 Dec).
 - [ ] **O-13** Approve the `CLAUDE.md` exception for browser-side ⌘K search — before P5-18.
 - [ ] **`DEMO_PASSWORD` in this cloud environment's secrets** so agents can run the full Playwright suite (today only the `[P2]`, styleguide and similar specs run here).
 - [ ] Answer the open questions in [ROADMAP §7](ROADMAP.md#7-questions-for-the-owner) **10–40** only where you disagree with the recommendation (1–9 are answered).
@@ -42,7 +42,7 @@ Detail: [ROADMAP §2](ROADMAP.md#2-before-phase-2).
 - [x] **B-05** Web CI `.github/workflows/web.yml`: secret-key guard (`npm run check:secrets`), lint, typecheck, Vitest, build, `npm audit`. Gitleaks not added yet (its action needs a pinned SHA we could not verify from here); GitHub secret scanning covers the public repo meanwhile.
 - [ ] **B-06** Error reporting with Sentry (needs O-5).
 - [x] **B-07** Pin Vercel functions to `sin1` in `vercel.json` (`"regions": ["sin1"]`).
-- [ ] **B-08** Small debt, partly done: the WBS minimap is already hidden below `sm`. Still open: `{{ .RedirectTo }}` in `confirm-signup.html` (question below). The register-based `FormField` is not built; forms use `Field` with `register()`, which is the rule in CLAUDE.md.
+- [ ] **B-08** Small debt, partly done: the WBS minimap is already hidden below `sm`. `{{ .RedirectTo }}` in `confirm-signup.html` is done (10 Dec). The register-based `FormField` is not built; forms use `Field` with `register()`, which is the rule in CLAUDE.md.
 - [x] **B-09** Offline clean-up for D7: the "Offline sync conflicts" row is removed from the notification settings; D7 stays in `docs/DECISIONS.md`.
 
 ## 3. Phase 2 — Scheduling (29 packages, ≈ 24 agent-days)
