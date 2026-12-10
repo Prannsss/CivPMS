@@ -210,13 +210,18 @@ sign-in keeps working.
    - *Data access*: the default `email`, `profile` and `openid` scopes are all CivPMS needs.
 3. **Clients** (older: **APIs & Services → Credentials → Create credentials → OAuth client ID**):
    - Application type: **Web application**, name `CivPMS (Supabase)`.
-   - **Authorized JavaScript origins**: `http://localhost:3000` and `https://civpms.vercel.app`
-     (plus any custom domain).
+   - **Authorized JavaScript origins**: `https://civpms.prannsss.dev`, plus `http://localhost` and
+     `http://localhost:3000` if you want to try the popup on your PC.
    - **Authorized redirect URIs**: exactly
      `https://bxfohhwvzbvmyokcsmwq.supabase.co/auth/v1/callback`
    - Create, then copy the **Client ID** and **Client secret**.
 4. In Supabase: **Authentication → Sign In / Providers → Google** → enable, paste the Client ID and
-   Client secret, **Save**.
+   Client secret, leave **Skip nonce check** off, **Save**.
+5. **Popup sign-in:** in Vercel, add `NEXT_PUBLIC_GOOGLE_CLIENT_ID` = the same Client ID (type
+   Config, **Production** only) and redeploy. "Continue with Google" then becomes Google's own button:
+   a small Google window (or Chrome's sign-in dialog) that names `civpms.prannsss.dev` instead of
+   the Supabase address. Without the variable, on previews, or when Google's script is blocked, the
+   button falls back to the full-page redirect above.
 
 ## 8. Deploy on Vercel
 

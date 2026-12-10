@@ -13,6 +13,7 @@
  * so each public variable is read by name below (never through a dynamic key).
  */
 import { z } from "zod";
+import { parseGoogleClientId } from "./google-sign-in";
 
 /** Treats unset and blank values (`KEY=` in .env files) the same. */
 function blankToUndefined(value: unknown): unknown {
@@ -83,6 +84,12 @@ export function parseMediaApiUrl(value: string | undefined): string | null {
 }
 
 export const publicMediaApiUrl: string | null = parseMediaApiUrl(process.env.NEXT_PUBLIC_MEDIA_API_URL);
+
+/**
+ * Google OAuth web client ID for "Continue with Google" in a popup (Google Identity Services, D50).
+ * `null` when unset or not a client ID: the button then uses the full-page Supabase redirect.
+ */
+export const publicGoogleClientId: string | null = parseGoogleClientId(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
 
 // ---------------------------------------------------------------------------
 // Server-only values

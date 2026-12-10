@@ -1,10 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Script from "next/script";
+import { useRouter } from "next/navigation";
+import { useTheme } from "next-themes";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toaster";
 import { ONBOARDING_PATH } from "@/lib/auth-routes";
+import { publicGoogleClientId } from "@/lib/env";
 import { DEFAULT_MESSAGES, toAppError } from "@/lib/errors";
+import { createGoogleNonce, GOOGLE_GSI_SCRIPT, googleButtonWidth } from "@/lib/google-sign-in";
 import { createClient } from "@/lib/supabase/client";
 import { cleanNext } from "./auth-flow";
 
@@ -46,8 +53,21 @@ export type GoogleButtonProps = {
   label?: string;
 };
 
-/** "Continue with Google": starts the OAuth (PKCE) redirect; returns through /auth/callback. */
-export function GoogleButton({ enabled, next, label = "Continue with Google" }: GoogleButtonProps) {
+/**
+ * "Continue with Google". With `NEXT_PUBLIC_GOOGLE_CLIENT_ID` set (and Google on in Supabase) it is
+ * Google's own button, which signs in through a small Google popup or the browser's sign-in dialog
+ * and shows this site's domain (D50). Otherwise, or if Google's script can't load, it is our button
+ * with the full-page Supabase OAuth redirect.
+ */
+export function GoogleButton(props: GoogleButtonProps) {
+  if (publicGoogleClientId && props.enabled !== false) {
+    return <GoogleIdentityButton {...props} clientId={publicGoogleClientId} />;
+  }
+  return <RedirectGoogleButton {...props} />;
+}
+
+/** Full-page OAuth (PKCE) redirect; returns through /auth/callback. */
+function RedirectGoogleButton({ enabled, next, label = "Continue with Google" }: GoogleButtonProps) {
   const [pending, setPending] = useState(false);
 
   async function start() {
@@ -88,5 +108,171 @@ export function GoogleButton({ enabled, next, label = "Continue with Google" }: 
       <GoogleMark />
       {label}
     </Button>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Google Identity Services (popup / FedCM)
+// ---------------------------------------------------------------------------
+
+type GoogleCredentialResponse = { credential?: string };
+
+type GoogleIdentity = {
+  initialize(config: {
+    client_id: string;
+    callback: (response: GoogleCredentialResponse) => void;
+    nonce: string;
+    ux_mode: "popup";
+    use_fedcm_for_button: boolean;
+    auto_select: boolean;
+    context: "signin" | "signup" | "use";
+  }): void;
+  renderButton(
+    parent: HTMLElement,
+    options: {
+      type: "standard";
+      theme: "outline" | "filled_black";
+      size: "large";
+      text: "continue_with";
+      shape: "rectangular";
+      logo_alignment: "center";
+      width: number;
+    },
+  ): void;
+};
+
+function googleIdentity(): GoogleIdentity | null {
+  const google = (window as Window & { google?: { accounts?: { id?: GoogleIdentity } } }).google;
+  return google?.accounts?.id ?? null;
+}
+
+/** How long to wait for Google's script before falling back to the redirect button. */
+const SCRIPT_TIMEOUT_MS = 8000;
+
+function GoogleIdentityButton({ enabled, next, label, clientId }: GoogleButtonProps & { clientId: string }) {
+  const router = useRouter();
+  const { resolvedTheme } = useTheme();
+  const slotRef = useRef<HTMLDivElement>(null);
+  const nonceRef = useRef<string | null>(null);
+  const [scriptReady, setScriptReady] = useState(false);
+  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
+  const [signingIn, setSigningIn] = useState(false);
+  // Bumped after a failed sign-in so the button is set up again with a fresh nonce.
+  const [attempt, setAttempt] = useState(0);
+  const theme = resolvedTheme === "dark" ? "filled_black" : "outline";
+
+  const onCredential = useCallback(
+    async (response: GoogleCredentialResponse) => {
+      if (!response.credential) return;
+      setSigningIn(true);
+      const { error } = await createClient().auth.signInWithIdToken({
+        provider: "google",
+        token: response.credential,
+        nonce: nonceRef.current ?? undefined,
+      });
+      if (error) {
+        setSigningIn(false);
+        setAttempt((n) => n + 1);
+        const appError = toAppError(error);
+        if (appError.code === "OAUTH_NOT_CONFIGURED") {
+          toast.info("Google sign-in isn't set up yet", { description: DEFAULT_MESSAGES.OAUTH_NOT_CONFIGURED });
+        } else {
+          toast.error("Couldn't sign in with Google", { description: DEFAULT_MESSAGES.OAUTH_FAILED });
+        }
+        return;
+      }
+      router.replace(cleanNext(next) ?? ONBOARDING_PATH);
+      router.refresh();
+    },
+    [next, router],
+  );
+  // Google keeps the callback passed to initialize(); route it through a ref so it stays current.
+  const onCredentialRef = useRef(onCredential);
+  useEffect(() => {
+    onCredentialRef.current = onCredential;
+  }, [onCredential]);
+
+  // Give up on Google's script (offline, blocked by an extension) and show the redirect button.
+  useEffect(() => {
+    if (scriptReady) return;
+    const timer = window.setTimeout(() => setStatus((s) => (s === "loading" ? "failed" : s)), SCRIPT_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [scriptReady]);
+
+  // Set up Google's button (again on a new attempt); a fresh nonce each time.
+  useEffect(() => {
+    if (!scriptReady) return;
+    let cancelled = false;
+    void (async () => {
+      const gis = googleIdentity();
+      if (!gis) {
+        setStatus("failed");
+        return;
+      }
+      const { nonce, hashedNonce } = await createGoogleNonce();
+      if (cancelled) return;
+      nonceRef.current = nonce;
+      gis.initialize({
+        client_id: clientId,
+        callback: (response) => void onCredentialRef.current(response),
+        nonce: hashedNonce,
+        ux_mode: "popup",
+        use_fedcm_for_button: true,
+        auto_select: false,
+        context: "signin",
+      });
+      setStatus("ready");
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [scriptReady, clientId, attempt]);
+
+  // Draw (and redraw on theme or width changes) Google's button into the slot.
+  useEffect(() => {
+    const slot = slotRef.current;
+    const gis = googleIdentity();
+    if (status !== "ready" || !slot || !gis) return;
+    let drawnWidth = 0;
+    const draw = () => {
+      const width = googleButtonWidth(slot.clientWidth);
+      if (width === drawnWidth) return;
+      drawnWidth = width;
+      gis.renderButton(slot, {
+        type: "standard",
+        theme,
+        size: "large",
+        text: "continue_with",
+        shape: "rectangular",
+        logo_alignment: "center",
+        width,
+      });
+    };
+    draw();
+    const observer = new ResizeObserver(draw);
+    observer.observe(slot);
+    return () => observer.disconnect();
+  }, [status, theme, attempt]);
+
+  if (status === "failed") {
+    return <RedirectGoogleButton enabled={enabled} next={next} label={label} />;
+  }
+
+  return (
+    <div className="relative min-h-11">
+      <Script src={GOOGLE_GSI_SCRIPT} strategy="afterInteractive" onReady={() => setScriptReady(true)} onError={() => setStatus("failed")} />
+      {/* Google renders its button (an iframe) in here; it can't be restyled beyond its options. */}
+      <div ref={slotRef} className="flex w-full justify-center" data-testid="google-sign-in" aria-busy={signingIn} />
+      {status === "loading" ? <Skeleton className="absolute inset-0 h-11 rounded-md" aria-hidden /> : null}
+      {signingIn ? (
+        <div
+          role="status"
+          className="absolute inset-0 flex items-center justify-center gap-2 rounded-md bg-surface text-sm font-medium text-muted-foreground"
+        >
+          <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
+          Signing in with Google…
+        </div>
+      ) : null}
+    </div>
   );
 }

@@ -39,6 +39,19 @@ describe("contentSecurityPolicy", () => {
 });
 
 describe("securityHeaders", () => {
+  it("allows Google Identity Services only when Google sign-in is on", () => {
+    const off = Object.fromEntries(securityHeaders({}).map((h) => [h.key, h.value]));
+    const on = Object.fromEntries(securityHeaders({ googleSignIn: true }).map((h) => [h.key, h.value]));
+    expect(off["Content-Security-Policy"]).not.toContain("accounts.google.com");
+    expect(off["Cross-Origin-Opener-Policy"]).toBe("same-origin");
+    const csp = on["Content-Security-Policy"];
+    expect(directive(csp, "script-src")).toContain("https://accounts.google.com/gsi/client");
+    expect(directive(csp, "frame-src")).toEqual(["https://accounts.google.com/gsi/"]);
+    expect(directive(csp, "connect-src")).toContain("https://accounts.google.com/gsi/");
+    expect(directive(csp, "style-src")).toContain("https://accounts.google.com/gsi/style");
+    expect(on["Cross-Origin-Opener-Policy"]).toBe("same-origin-allow-popups");
+  });
+
   it("sends the standard hardening headers", () => {
     const headers = Object.fromEntries(securityHeaders({}).map((h) => [h.key, h.value]));
     expect(headers["X-Frame-Options"]).toBe("DENY");

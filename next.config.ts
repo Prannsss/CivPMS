@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { parseGoogleClientId } from "./src/lib/google-sign-in";
 import { securityHeaders } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
@@ -9,6 +10,7 @@ const nextConfig: NextConfig = {
       supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
       mediaApiUrl: process.env.NEXT_PUBLIC_MEDIA_API_URL,
       isDev: process.env.NODE_ENV !== "production",
+      googleSignIn: parseGoogleClientId(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID) !== null,
     });
     return [{ source: "/:path*", headers }];
   },
