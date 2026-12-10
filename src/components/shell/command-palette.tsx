@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Command, defaultFilter } from "cmdk";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { CornerDownLeft, History, Search, SearchX } from "lucide-react";
 import { Kbd } from "@/components/ui/kbd";
 import { Spinner } from "@/components/ui/spinner";
+import { isShortcutTarget, matchShortcut, SEQUENCE_TIMEOUT_MS, strokeFromEvent } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 
 export type CommandPaletteItem = {
@@ -21,7 +22,10 @@ export type CommandPaletteItem = {
   href?: string;
   /** …or run this. */
   onSelect?: () => void;
-  /** Keys shown on the right, e.g. ["G", "W"]. Display only. */
+  /**
+   * Keys shown on the right and active anywhere on the page while the palette is closed:
+   * ["G", "W"] = G then W, ["⇧", "D"] = Shift+D (src/lib/shortcuts.ts).
+   */
   shortcut?: string[];
   disabled?: boolean;
 };
@@ -61,6 +65,60 @@ export function useCommandPaletteShortcut(toggle: () => void, enabled = true) {
   }, [toggle, enabled]);
 }
 
+/**
+ * Runs palette items by their `shortcut` (owner request 2026-12-10). Off while typing in a field or
+ * inside widgets with their own keys (grids, menus, dialogs), and while `enabled` is false.
+ */
+export function useItemShortcuts(
+  groups: ReadonlyArray<CommandPaletteGroup>,
+  run: (item: CommandPaletteItem) => void,
+  enabled: boolean,
+) {
+  const latest = useRef({ groups, run });
+  useEffect(() => {
+    latest.current = { groups, run };
+  });
+  useEffect(() => {
+    if (!enabled) return;
+    let pressed: string[] = [];
+    let timer: number | undefined;
+    const reset = () => {
+      pressed = [];
+      window.clearTimeout(timer);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.repeat || !isShortcutTarget(event.target)) return;
+      const stroke = strokeFromEvent(event);
+      if (!stroke) return;
+      const items = latest.current.groups.flatMap((group) => group.items).filter((item) => !item.disabled);
+      let match = matchShortcut(items, [...pressed, stroke]);
+      // A stray key mid-sequence starts a new one.
+      if (match.kind === "none" && pressed.length > 0) {
+        reset();
+        match = matchShortcut(items, [stroke]);
+      }
+      if (match.kind === "none") {
+        reset();
+        return;
+      }
+      event.preventDefault();
+      if (match.kind === "run") {
+        reset();
+        latest.current.run(match.item);
+        return;
+      }
+      pressed = [...pressed, stroke];
+      window.clearTimeout(timer);
+      timer = window.setTimeout(reset, SEQUENCE_TIMEOUT_MS);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.clearTimeout(timer);
+    };
+  }, [enabled]);
+}
+
 const noopSubscribe = () => () => {};
 
 /** "⌘" on Apple platforms, "Ctrl" elsewhere (server renders "Ctrl" and corrects after hydration). */
@@ -91,11 +149,12 @@ export function CommandPalette({
   useCommandPaletteShortcut(() => onOpenChange(!open), enableShortcut);
 
   const run = (item: CommandPaletteItem) => {
-    onOpenChange(false);
+    if (open) onOpenChange(false);
     setQuery("");
     if (item.onSelect) item.onSelect();
     else if (item.href) router.push(item.href);
   };
+  useItemShortcuts(groups, run, !open);
 
   const showRecent = query.trim() === "" && recent && recent.length > 0;
 
@@ -112,8 +171,8 @@ export function CommandPalette({
         <DialogPrimitive.Content
           aria-describedby={undefined}
           className={cn(
-            "fixed inset-x-3 top-3 z-50 flex max-h-[min(36rem,calc(100dvh-1.5rem))] flex-col overflow-hidden rounded-md border border-border bg-surface text-foreground shadow-lg outline-none",
-            "sm:inset-x-auto sm:top-[12vh] sm:left-1/2 sm:w-full sm:max-w-xl sm:-translate-x-1/2",
+            "fixed inset-x-3 top-3 z-50 flex max-h-[min(40rem,calc(100dvh-1.5rem))] flex-col overflow-hidden rounded-md border border-border bg-surface text-foreground shadow-lg outline-none",
+            "sm:inset-x-auto sm:top-[12vh] sm:left-1/2 sm:w-[calc(100vw-3rem)] sm:max-w-3xl sm:-translate-x-1/2",
             "data-[state=open]:animate-pop-in data-[state=closed]:animate-pop-out",
           )}
         >
@@ -186,6 +245,10 @@ export function CommandPalette({
                 <Kbd>Esc</Kbd>
                 to close
               </span>
+              <span className="ml-auto inline-flex items-center gap-1.5">
+                <Kbd>G</Kbd>
+                then a letter to jump without opening this
+              </span>
             </div>
           </Command>
         </DialogPrimitive.Content>
@@ -238,9 +301,11 @@ function PaletteItem({
         {item.hint ? <span className="truncate text-xs leading-4 text-muted-foreground">{item.hint}</span> : null}
       </span>
       {item.shortcut ? (
-        <span className="hidden shrink-0 items-center gap-1 sm:flex">
-          {item.shortcut.map((key) => (
-            <Kbd key={key}>{key}</Kbd>
+        <span className="hidden shrink-0 items-center gap-1 sm:flex" aria-label={`Shortcut: ${item.shortcut.join(" ")}`}>
+          {item.shortcut.map((key, index) => (
+            <Kbd key={`${key}-${index}`} className="h-6 min-w-6 px-1.5 text-xs">
+              {key}
+            </Kbd>
           ))}
         </span>
       ) : null}

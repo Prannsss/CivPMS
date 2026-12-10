@@ -192,6 +192,7 @@ type GoogleIdentity = {
       shape: "rectangular";
       logo_alignment: "center";
       width: number;
+      locale: string;
     },
   ): void;
 };
@@ -301,6 +302,8 @@ function GoogleIdentityButton({ enabled, next, label, clientId }: GoogleButtonPr
         shape: "rectangular",
         logo_alignment: "center",
         width,
+        // The app is in English; without this Google follows the browser's language.
+        locale: "en",
       });
     };
     draw();
@@ -317,7 +320,15 @@ function GoogleIdentityButton({ enabled, next, label, clientId }: GoogleButtonPr
     <div className="relative min-h-11">
       <Script src={GOOGLE_GSI_SCRIPT} strategy="afterInteractive" onReady={() => setScriptReady(true)} onError={() => setStatus("failed")} />
       {/* Google renders its button (an iframe) in here; it can't be restyled beyond its options. */}
-      <div ref={slotRef} className="flex w-full justify-center" data-testid="google-sign-in" aria-busy={signingIn} />
+      {/* color-scheme: light — Google's iframe document is light; when the page is dark, browsers
+          paint an opaque backdrop behind an iframe whose color scheme differs (the white box in dark
+          mode). Matching it keeps the iframe transparent around Google's button. */}
+      <div
+        ref={slotRef}
+        className="flex w-full justify-center [color-scheme:light]"
+        data-testid="google-sign-in"
+        aria-busy={signingIn}
+      />
       {status === "loading" ? <Skeleton className="absolute inset-0 h-11 rounded-md" aria-hidden /> : null}
       {signingIn ? (
         <div

@@ -87,6 +87,22 @@ function notificationProjects(
  * new notifications), the user menu (role-aware settings link, POST sign-out) and the ⌘K palette
  * (projects, navigation, actions, recent items).
  */
+/**
+ * Project page shortcuts: G then the page's letter (shown in the palette, active on any page of
+ * the project; src/lib/shortcuts.ts). Global ones: G H home, G N notifications, G U profile,
+ * G O company settings, N new project, ⇧D theme.
+ */
+const NAV_SHORTCUTS: Record<string, string[]> = {
+  dashboard: ["G", "D"],
+  wbs: ["G", "W"],
+  gantt: ["G", "G"],
+  "s-curve": ["G", "S"],
+  calendar: ["G", "C"],
+  collaborators: ["G", "T"],
+  audit: ["G", "A"],
+  settings: ["G", "P"],
+};
+
 export function useConnectedShell(data: ShellData, project?: ProjectPaletteContext): ConnectedShell {
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
@@ -179,6 +195,7 @@ export function useConnectedShell(data: ShellData, project?: ProjectPaletteConte
           hint: item.soon ? "Coming next" : "This project",
           icon: <Icon />,
           keywords: [project.projectName, "go to", item.id.replace("-", " ")],
+          shortcut: NAV_SHORTCUTS[item.id],
           onSelect: go(item.href),
         } satisfies CommandPaletteItem;
       }),
@@ -215,6 +232,7 @@ export function useConnectedShell(data: ShellData, project?: ProjectPaletteConte
       hint: "Home",
       icon: <FolderOpen />,
       keywords: ["home", "projects", "dashboard"],
+      shortcut: ["G", "H"],
       onSelect: go("/"),
     },
     {
@@ -223,6 +241,7 @@ export function useConnectedShell(data: ShellData, project?: ProjectPaletteConte
       hint: feed.unreadCount > 0 ? `${feed.unreadCount} unread` : "All caught up",
       icon: <Bell />,
       keywords: ["alerts", "inbox", "bell"],
+      shortcut: ["G", "N"],
       onSelect: go(NOTIFICATIONS_PATH, {
         id: "page:notifications",
         label: "Notifications",
@@ -236,6 +255,7 @@ export function useConnectedShell(data: ShellData, project?: ProjectPaletteConte
       hint: "Name, photo and preferences",
       icon: <UserRound />,
       keywords: ["account", "avatar", "name", "me"],
+      shortcut: ["G", "U"],
       onSelect: go(PROFILE_PATH, {
         id: "page:profile",
         label: "Profile",
@@ -251,6 +271,7 @@ export function useConnectedShell(data: ShellData, project?: ProjectPaletteConte
       hint: viewer.company?.name,
       icon: <Building2 />,
       keywords: ["settings", "company", "invite codes", "members", "working days"],
+      shortcut: ["G", "O"],
       onSelect: go(COMPANY_SETTINGS_PATH, {
         id: "page:company-settings",
         label: "Company settings",
@@ -269,6 +290,7 @@ export function useConnectedShell(data: ShellData, project?: ProjectPaletteConte
       hint: "Name, dates and budget",
       icon: <FolderPlus />,
       keywords: ["create project", "add project"],
+      shortcut: ["N"],
       onSelect: go(NEW_PROJECT_PATH),
     });
   }
@@ -279,6 +301,7 @@ export function useConnectedShell(data: ShellData, project?: ProjectPaletteConte
       hint: "Theme",
       icon: <SunMoon />,
       keywords: ["theme", "dark mode", "light mode", "appearance"],
+      shortcut: ["⇧", "D"],
       // Ripples from the screen centre (the palette closes as it runs).
       onSelect: () => switchThemeWithRipple(resolvedTheme === "dark" ? "light" : "dark", setTheme),
     },
