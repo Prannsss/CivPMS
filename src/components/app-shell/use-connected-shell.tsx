@@ -9,7 +9,7 @@ import { STATUS_META } from "@/components/ui/status-badge";
 import { toast } from "@/components/ui/toaster";
 import type { CommandPaletteGroup, CommandPaletteItem, CommandPaletteProps } from "@/components/shell/command-palette";
 import type { NotificationBellProps, NotificationProjectOption } from "@/components/shell/notification-bell";
-import type { ProjectNavItem } from "@/components/shell/project-sidebar";
+import { HOME_SHORTCUT, type ProjectNavItem } from "@/components/shell/project-sidebar";
 import type { UserMenuProps } from "@/components/shell/user-menu";
 import { switchThemeWithRipple } from "@/components/shell/theme-toggle";
 import type { NotificationRecord } from "@/lib/notifications";
@@ -87,22 +87,6 @@ function notificationProjects(
  * new notifications), the user menu (role-aware settings link, POST sign-out) and the ⌘K palette
  * (projects, navigation, actions, recent items).
  */
-/**
- * Project page shortcuts: G then the page's letter (shown in the palette, active on any page of
- * the project; src/lib/shortcuts.ts). Global ones: G H home, G N notifications, G U profile,
- * G O company settings, N new project, ⇧D theme.
- */
-const NAV_SHORTCUTS: Record<string, string[]> = {
-  dashboard: ["G", "D"],
-  wbs: ["G", "W"],
-  gantt: ["G", "G"],
-  "s-curve": ["G", "S"],
-  calendar: ["G", "C"],
-  collaborators: ["G", "T"],
-  audit: ["G", "A"],
-  settings: ["G", "P"],
-};
-
 export function useConnectedShell(data: ShellData, project?: ProjectPaletteContext): ConnectedShell {
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
@@ -195,7 +179,7 @@ export function useConnectedShell(data: ShellData, project?: ProjectPaletteConte
           hint: item.soon ? "Coming next" : "This project",
           icon: <Icon />,
           keywords: [project.projectName, "go to", item.id.replace("-", " ")],
-          shortcut: NAV_SHORTCUTS[item.id],
+          shortcut: item.shortcut,
           onSelect: go(item.href),
         } satisfies CommandPaletteItem;
       }),
@@ -232,7 +216,7 @@ export function useConnectedShell(data: ShellData, project?: ProjectPaletteConte
       hint: "Home",
       icon: <FolderOpen />,
       keywords: ["home", "projects", "dashboard"],
-      shortcut: ["G", "H"],
+      shortcut: HOME_SHORTCUT,
       onSelect: go("/"),
     },
     {

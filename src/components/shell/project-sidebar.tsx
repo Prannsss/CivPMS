@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { ProjectAvatar } from "@/components/ui/project-color";
 import type { DerivedBadge, ProjectStatus } from "@/components/ui/status-badge";
+import { Kbd } from "@/components/ui/kbd";
 import { SimpleTooltip } from "@/components/ui/tooltip";
 import { SIDEBAR_COLLAPSED_COOKIE, SIDEBAR_WIDTH, SIDEBAR_WIDTH_COOKIE } from "@/lib/constants";
 import { cn } from "@/lib/utils";
@@ -36,7 +37,12 @@ export type ProjectNavItem = {
   disabled?: boolean;
   /** Section heading shown above this item and the ones after it that share it ("Planning"). */
   group?: string;
+  /** Keyboard shortcut (G then a letter), shown in the tooltip and the command palette. */
+  shortcut?: string[];
 };
+
+/** "All projects" in the sidebar and the palette's home item. */
+export const HOME_SHORTCUT = ["G", "H"];
 
 export type ProjectSidebarProject = {
   name: string;
@@ -50,14 +56,14 @@ export type ProjectSidebarProject = {
 export function getProjectNavItems(projectId: string, basePath = "/projects"): ProjectNavItem[] {
   const base = `${basePath}/${projectId}`;
   return [
-    { id: "dashboard", label: "Dashboard", href: base, icon: LayoutDashboard },
-    { id: "wbs", label: "Work Breakdown", href: `${base}/wbs`, icon: ListTree, group: "Planning" },
-    { id: "gantt", label: "Gantt Chart", href: `${base}/gantt`, icon: ChartGantt, group: "Planning" },
-    { id: "s-curve", label: "S-Curve", href: `${base}/s-curve`, icon: ChartSpline, group: "Planning" },
-    { id: "calendar", label: "Calendar", href: `${base}/calendar`, icon: CalendarDays, group: "Planning" },
-    { id: "collaborators", label: "Collaborators", href: `${base}/collaborators`, icon: Users, group: "Manage" },
-    { id: "audit", label: "Audit Trail", href: `${base}/audit`, icon: History, group: "Manage" },
-    { id: "settings", label: "Project Settings", href: `${base}/settings`, icon: Settings, group: "Manage" },
+    { id: "dashboard", label: "Dashboard", href: base, icon: LayoutDashboard, shortcut: ["G", "D"] },
+    { id: "wbs", label: "Work Breakdown", href: `${base}/wbs`, icon: ListTree, group: "Planning", shortcut: ["G", "W"] },
+    { id: "gantt", label: "Gantt Chart", href: `${base}/gantt`, icon: ChartGantt, group: "Planning", shortcut: ["G", "G"] },
+    { id: "s-curve", label: "S-Curve", href: `${base}/s-curve`, icon: ChartSpline, group: "Planning", shortcut: ["G", "S"] },
+    { id: "calendar", label: "Calendar", href: `${base}/calendar`, icon: CalendarDays, group: "Planning", shortcut: ["G", "C"] },
+    { id: "collaborators", label: "Collaborators", href: `${base}/collaborators`, icon: Users, group: "Manage", shortcut: ["G", "T"] },
+    { id: "audit", label: "Audit Trail", href: `${base}/audit`, icon: History, group: "Manage", shortcut: ["G", "A"] },
+    { id: "settings", label: "Project Settings", href: `${base}/settings`, icon: Settings, group: "Manage", shortcut: ["G", "P"] },
   ];
 }
 
@@ -140,7 +146,7 @@ export function ProjectSidebar({
     >
       {/* Back link */}
       <div className="pt-3 pl-[22px]">
-        <SimpleTooltip content="All projects" side="right" disabled={!isCollapsed}>
+        <SimpleTooltip content={<ShortcutHint label="All projects" keys={HOME_SHORTCUT} />} side="right">
           <Link
             href={allProjectsHref}
             onClick={onNavigate}
@@ -302,7 +308,12 @@ export function ProjectSidebar({
                 const label = item.soon ? `${item.label} (coming soon)` : item.label;
                 return (
                   <li key={item.id}>
-                    <SimpleTooltip content={label} side="right" disabled={!isCollapsed}>
+                    {/* Collapsed: the name and its shortcut. Expanded (name visible): the shortcut only. */}
+                    <SimpleTooltip
+                      content={<ShortcutHint label={isCollapsed ? label : null} keys={item.shortcut} />}
+                      side="right"
+                      disabled={!isCollapsed && !item.shortcut}
+                    >
                       {isDisabled ? (
                         <span role="link" aria-disabled="true" className={itemClass} tabIndex={-1}>
                           {inner}
@@ -333,6 +344,24 @@ export function ProjectSidebar({
         <SignOutButton signOut={signOut} collapsed={isCollapsed} />
       </div>
     </div>
+  );
+}
+
+/** Tooltip text with the shortcut keys after it, styled for the dark tooltip surface. */
+function ShortcutHint({ label, keys }: { label: string | null; keys?: ReadonlyArray<string> }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      {label ? <span>{label}</span> : <span>Shortcut</span>}
+      {keys ? (
+        <span className="inline-flex items-center gap-1" aria-label={`Shortcut: ${keys.join(" then ")}`}>
+          {keys.map((key, index) => (
+            <Kbd key={`${key}-${index}`} className="border-inverse-foreground/25 bg-inverse-foreground/10 text-inverse-foreground">
+              {key}
+            </Kbd>
+          ))}
+        </span>
+      ) : null}
+    </span>
   );
 }
 
