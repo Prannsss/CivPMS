@@ -129,7 +129,7 @@ export const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   UNEXPECTED: "Something went wrong on our side. Try again in a moment.",
   EMAIL_NOT_CONFIRMED: "Confirm your email first: open the link we sent you, or request a new one.",
   INVALID_CREDENTIALS:
-    "That email and password don't match. Check them and try again, or reset your password.",
+    "We couldn't log you in with that email and password. Check them and try again, or reset your password.",
   EMAIL_TAKEN: "An account with this email already exists. Log in instead, or reset your password.",
   WEAK_PASSWORD: "Choose a stronger password: at least 10 characters that are hard to guess.",
   OAUTH_FAILED: "Google sign-in didn't finish. Try again, or use your email and password.",

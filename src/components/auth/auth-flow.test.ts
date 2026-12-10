@@ -5,6 +5,7 @@ import {
   checkEmailPath,
   cleanNext,
   emailFlowError,
+  emailLinkNext,
   emailParam,
   firstParam,
   isVisibleRecoveryError,
@@ -128,5 +129,42 @@ describe("email hints", () => {
     expect(matchesEmailHint("juan@gmail.com", "J***@gmail.com")).toBe(true);
     expect(matchesEmailHint("pedro@gmail.com", "j***@gmail.com")).toBe(false);
     expect(matchesEmailHint(null, "j***@gmail.com")).toBe(false);
+  });
+});
+
+describe("emailLinkNext", () => {
+  const origins = ["https://civpms.prannsss.dev", "http://localhost:3000"];
+
+  it("reads the callback's own next from {{ .RedirectTo }}", () => {
+    expect(
+      emailLinkNext("https://civpms.prannsss.dev/auth/callback?next=/invite/abc123", origins),
+    ).toBe("/invite/abc123");
+    expect(
+      emailLinkNext("https://civpms.prannsss.dev/auth/callback?next=%2Fonboarding%3Fnext%3D%252Fprojects", origins),
+    ).toBe("/onboarding?next=%2Fprojects");
+  });
+
+  it("uses the path of other same-origin URLs", () => {
+    expect(emailLinkNext("https://civpms.prannsss.dev/projects/1?tab=wbs", origins)).toBe("/projects/1?tab=wbs");
+  });
+
+  it("gives null for the bare Site URL, other origins and unsafe values", () => {
+    expect(emailLinkNext("https://civpms.prannsss.dev", origins)).toBeNull();
+    expect(emailLinkNext("https://evil.example/auth/callback?next=/invite/abc", origins)).toBeNull();
+    expect(emailLinkNext("https://civpms.prannsss.dev.evil.example/onboarding", origins)).toBeNull();
+    expect(emailLinkNext("https://civpms.prannsss.dev/auth/callback?next=//evil.example", origins)).toBeNull();
+    expect(emailLinkNext("https://civpms.prannsss.dev/auth/callback", origins)).toBeNull();
+    expect(emailLinkNext("javascript:alert(1)", origins)).toBeNull();
+    expect(emailLinkNext("", origins)).toBeNull();
+    expect(emailLinkNext(null, origins)).toBeNull();
+  });
+
+  it("keeps plain paths from the other templates", () => {
+    expect(emailLinkNext("/profile", origins)).toBe("/profile");
+    expect(emailLinkNext("//evil.example", origins)).toBeNull();
+  });
+
+  it("ignores malformed allowed origins", () => {
+    expect(emailLinkNext("https://civpms.prannsss.dev/profile", ["not a url"])).toBeNull();
   });
 });

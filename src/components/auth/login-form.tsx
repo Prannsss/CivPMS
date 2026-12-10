@@ -42,6 +42,9 @@ export function LoginForm({ next, initialEmail = "", notice = null, googleEnable
   const { errors } = form.formState;
   const rootError = form.formState.errors.root?.serverError;
   const unconfirmed = rootError?.type === "EMAIL_NOT_CONFIRMED";
+  // Supabase answers "invalid credentials" for unknown emails too (it never says whether an
+  // account exists), so the error also points people who have no account yet to sign-up.
+  const badCredentials = rootError?.type === "INVALID_CREDENTIALS";
   const email = useWatch({ control: form.control, name: "email" }) ?? initialEmail;
 
   async function onSubmit(values: SignInValues) {
@@ -101,6 +104,17 @@ export function LoginForm({ next, initialEmail = "", notice = null, googleEnable
                 <MailCheck aria-hidden />
                 Resend confirmation email
               </Button>
+            ) : null}
+            {badCredentials ? (
+              <p className="mt-1">
+                New to CivPMS?{" "}
+                <Link
+                  href={authPagePath(SIGNUP_PATH, { email: email?.includes("@") ? email.trim() : null, next })}
+                  className="rounded-xs font-semibold text-danger-text underline underline-offset-4 focus-ring"
+                >
+                  Create an account
+                </Link>
+              </p>
             ) : null}
           </FormError>
         ) : notice ? (

@@ -23,7 +23,7 @@ test.describe("log in", () => {
     await page.getByLabel("Email").fill(ACCOUNTS.owner);
     await page.getByRole("textbox", { name: "Password (required)", exact: true }).fill(`wrong-${stamp()}`);
     await page.getByRole("button", { name: "Log in", exact: true }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "That email and password don't match" })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "We couldn't log you in with that email and password" })).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Password (required)", exact: true })).toBeFocused();
   });
 

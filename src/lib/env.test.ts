@@ -129,6 +129,25 @@ describe("resolveAppUrl", () => {
   it("defaults to localhost", () => {
     expect(resolveAppUrl({})).toBe("http://localhost:3000");
   });
+
+  it("keeps a localhost APP_URL outside Vercel", () => {
+    expect(resolveAppUrl({ APP_URL: "http://localhost:3001" })).toBe("http://localhost:3001");
+  });
+
+  it("ignores a localhost APP_URL on Vercel", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    for (const local of ["http://localhost:3000", "http://127.0.0.1:3000", "http://0.0.0.0:3000"]) {
+      expect(
+        resolveAppUrl({
+          APP_URL: local,
+          VERCEL_ENV: "production",
+          VERCEL_PROJECT_PRODUCTION_URL: "civpms.prannsss.dev",
+          VERCEL_URL: "civpms-abc123.vercel.app",
+        }),
+      ).toBe("https://civpms.prannsss.dev");
+    }
+    warn.mockRestore();
+  });
 });
 
 describe("warnOnce", () => {

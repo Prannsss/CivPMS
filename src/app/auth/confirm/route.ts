@@ -1,6 +1,7 @@
 /**
- * Email links (token-hash flow): `/auth/confirm?token_hash=…&type=…&next=/path`.
- * The Supabase email templates in supabase/templates point here.
+ * Email links (token-hash flow): `/auth/confirm?token_hash=…&type=…&next=…`.
+ * The Supabase email templates in supabase/templates point here. `next` is a path, or (sign-up
+ * confirmation) the absolute `{{ .RedirectTo }}` URL, read by `emailLinkNext`.
  *
  * - recovery → /reset-password (the user now has a short recovery session)
  * - signup / email / magiclink / invite / email_change → the sanitized `next`, else /onboarding
@@ -8,14 +9,15 @@
  */
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { emailLinkNext } from "@/components/auth/auth-flow";
 import { ONBOARDING_PATH, RESET_PASSWORD_PATH, loginErrorPath } from "@/lib/auth-routes";
+import { serverEnv } from "@/lib/env";
 import {
   authRedirectCodeFor,
   authRedirectParam,
   toAppError,
   type AuthRedirectErrorCode,
 } from "@/lib/errors";
-import { safeNextPath } from "@/lib/safe-next-path";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -53,6 +55,8 @@ export async function GET(request: NextRequest) {
   }
 
   const destination =
-    type === "recovery" ? RESET_PASSWORD_PATH : safeNextPath(searchParams.get("next"), ONBOARDING_PATH);
+    type === "recovery"
+      ? RESET_PASSWORD_PATH
+      : (emailLinkNext(searchParams.get("next"), [request.nextUrl.origin, serverEnv().appUrl]) ?? ONBOARDING_PATH);
   return NextResponse.redirect(new URL(destination, request.url));
 }

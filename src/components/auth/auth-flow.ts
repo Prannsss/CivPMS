@@ -24,6 +24,36 @@ export function cleanNext(raw: string | null | undefined): string | null {
   return next === HOME_PATH ? null : next;
 }
 
+/**
+ * The `next` of an email link (`/auth/confirm?…&next=…`), as a safe in-app path or `null`.
+ *
+ * The confirmation template passes `{{ .RedirectTo }}`: the absolute `emailRedirectTo` of the
+ * sign-up (`https://site/auth/callback?next=/invite/…`), or the Site URL when Supabase did not
+ * accept it. A URL on one of `allowedOrigins` gives its path (for `/auth/callback`, the callback's
+ * own `next`); any other origin gives `null`, so an email link never leaves this site. Plain paths
+ * (`next=/profile` in the other templates) go through the usual open-redirect guard.
+ */
+export function emailLinkNext(raw: string | null | undefined, allowedOrigins: readonly string[]): string | null {
+  if (!raw) return null;
+  if (!/^https?:\/\//i.test(raw)) return cleanNext(raw);
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  const allowed = allowedOrigins.some((origin) => {
+    try {
+      return new URL(origin).origin === url.origin;
+    } catch {
+      return false;
+    }
+  });
+  if (!allowed) return null;
+  if (url.pathname === "/auth/callback") return cleanNext(url.searchParams.get("next"));
+  return cleanNext(`${url.pathname}${url.search}`);
+}
+
 /** `/onboarding`, carrying `next` when there is somewhere specific to go afterwards. */
 export function onboardingPath(next: string | null): string {
   if (!next || next === ONBOARDING_PATH) return ONBOARDING_PATH;

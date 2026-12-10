@@ -29,6 +29,11 @@ export type OnboardingFlowProps = {
   /** Name and role were already saved (e.g. the visitor left on step 3): start there. */
   profileSaved: boolean;
   invitations: ReadonlyArray<PendingInvitation>;
+  /**
+   * The account came from "Continue with Google". Google creates it on first use, even from the
+   * Log in page, so step 1 says so: the visitor may not know they just signed up.
+   */
+  createdWithGoogle?: boolean;
   /** Safe path to open when onboarding is done (defaults to home). */
   next: string | null;
 };
@@ -59,6 +64,7 @@ export function OnboardingFlow({
   initialRole,
   profileSaved,
   invitations,
+  createdWithGoogle = false,
   next,
 }: OnboardingFlowProps) {
   const router = useRouter();
@@ -202,6 +208,22 @@ export function OnboardingFlow({
 
       {step === 1 ? (
         <form method="post" onSubmit={continueFromName} noValidate className="flex flex-col gap-8" aria-label="Your name">
+          {createdWithGoogle ? (
+            <p
+              role="status"
+              data-testid="onboarding-google-notice"
+              className="rounded-md border border-primary/25 bg-primary-soft px-3.5 py-3 text-sm text-foreground"
+            >
+              Welcome to CivPMS! We created your account with your Google account
+              {email ? (
+                <>
+                  {" "}
+                  (<span className="font-medium break-all">{email}</span>)
+                </>
+              ) : null}
+              . Answer three quick questions to finish setting it up.
+            </p>
+          ) : null}
           {heading(
             initialName ? "Is this your name?" : "What's your name?",
             "Your team sees it on projects, progress updates and inspections.",

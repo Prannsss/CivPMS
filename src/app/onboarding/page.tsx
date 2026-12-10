@@ -29,6 +29,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
       initialRole={state.rolePref}
       profileSaved={Boolean(state.fullName && state.rolePref)}
       invitations={state.invitations}
+      createdWithGoogle={state.createdWithGoogle}
       next={next}
     />
   );

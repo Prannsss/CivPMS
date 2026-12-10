@@ -146,9 +146,17 @@ function toOrigin(value: string): string | null {
   }
 }
 
+function isLocalOrigin(origin: string): boolean {
+  const { hostname } = new URL(origin);
+  return hostname === "localhost" || hostname === "0.0.0.0" || hostname === "[::1]" || hostname.startsWith("127.");
+}
+
 /**
  * APP_URL wins. On Vercel without APP_URL: production deployments use the project's production
  * domain, previews use their own deployment URL. Locally: http://localhost:3000.
+ *
+ * On Vercel a localhost APP_URL (e.g. copied from .env.example) is ignored with a warning, so
+ * email links and auth redirects never point deployed users at their own machine.
  */
 export function resolveAppUrl(env: {
   APP_URL?: string;
@@ -163,6 +171,10 @@ export function resolveAppUrl(env: {
   for (const candidate of candidates) {
     if (!candidate) continue;
     const origin = toOrigin(candidate);
+    if (origin && env.VERCEL_ENV && isLocalOrigin(origin)) {
+      warnOnce("env:APP_URL-local", `APP_URL "${candidate}" points to this machine; ignoring it on Vercel.`);
+      continue;
+    }
     if (origin) return origin;
     if (candidate === env.APP_URL) warnOnce("env:APP_URL", `APP_URL "${candidate}" is not a valid URL; ignoring it.`);
   }

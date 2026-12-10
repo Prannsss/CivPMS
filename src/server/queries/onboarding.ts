@@ -22,6 +22,17 @@ export interface OnboardingState {
   onboarded: boolean;
   membership: CompanyMembership | null;
   invitations: PendingInvitation[];
+  /** The account was created through "Continue with Google" (it may have no password). */
+  createdWithGoogle: boolean;
+}
+
+/** `app_metadata.provider` of the session's JWT: how the account was first created. */
+async function signUpProvider(): Promise<string | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getClaims();
+  if (error) return null;
+  const provider = data?.claims.app_metadata?.provider;
+  return typeof provider === "string" ? provider : null;
 }
 
 function isRole(value: unknown): value is OnboardingRole {
@@ -34,7 +45,7 @@ export const getOnboardingState = cache(async (): Promise<OnboardingState | null
   pending.catch(() => undefined);
   const context = await getSessionContext();
   if (!context.user) return null;
-  const invitations = await pending;
+  const [invitations, provider] = await Promise.all([pending, signUpProvider()]);
   return {
     userId: context.user.id,
     email: context.profile?.email ?? context.user.email ?? "",
@@ -43,6 +54,7 @@ export const getOnboardingState = cache(async (): Promise<OnboardingState | null
     onboarded: !context.needsOnboarding,
     membership: context.membership,
     invitations,
+    createdWithGoogle: provider === "google",
   };
 });
 
