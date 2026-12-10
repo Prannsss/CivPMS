@@ -3,10 +3,15 @@
 import { Select as SelectPrimitive } from "radix-ui";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useFieldControlProps } from "./field";
+import { useFieldContext, useFieldControlProps } from "./field";
 import { controlClasses } from "./control-classes";
+import { FLOATING_FIELD_HEIGHT, FloatingLabel, floatingControlClasses } from "./floating-label";
 
-export const Select = SelectPrimitive.Root;
+export function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
+  return <SelectPrimitive.Root {...props} />;
+}
+/** Inside a <Field>, the trigger shows the label on its outline (field.tsx, floating-label.tsx). */
+Select.floatingLabel = true;
 export const SelectGroup = SelectPrimitive.Group;
 export const SelectValue = SelectPrimitive.Value;
 
@@ -17,6 +22,29 @@ export function SelectTrigger({
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & { invalid?: boolean }) {
   const controlProps = useFieldControlProps({ ...props, invalid });
+  if (useFieldContext()?.floating) {
+    return (
+      <div className="relative w-full">
+        <SelectPrimitive.Trigger
+          data-slot="select-trigger"
+          className={cn(
+            floatingControlClasses,
+            FLOATING_FIELD_HEIGHT,
+            "flex items-center justify-between gap-2 px-3.5 text-left",
+            "data-[placeholder]:text-muted-foreground [&>span]:truncate",
+            className,
+          )}
+          {...controlProps}
+        >
+          {children}
+          <SelectPrimitive.Icon asChild>
+            <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+          </SelectPrimitive.Icon>
+        </SelectPrimitive.Trigger>
+        <FloatingLabel alwaysFloated />
+      </div>
+    );
+  }
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
@@ -84,7 +112,7 @@ export function SelectItem({ className, children, ...props }: React.ComponentPro
   return (
     <SelectPrimitive.Item
       className={cn(
-        "relative flex min-h-10 w-full cursor-default items-center gap-2 rounded-sm py-2 pr-9 pl-2.5 text-sm outline-none select-none sm:min-h-9",
+        "relative flex min-h-10 w-full cursor-default items-center gap-2 rounded-xs py-2 pr-9 pl-2.5 text-sm outline-none select-none sm:min-h-9",
         "data-[highlighted]:bg-surface-sunken data-[state=checked]:font-medium",
         "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         "[&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",

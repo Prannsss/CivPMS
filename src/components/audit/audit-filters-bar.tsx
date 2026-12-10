@@ -168,7 +168,7 @@ export function AuditFiltersBar({
             placeholder="Any date"
           />
         </Field>
-        <div className="flex h-11 items-center sm:col-span-2 sm:h-10 lg:col-span-1">
+        <div className="flex h-14 items-center sm:col-span-2 lg:col-span-1">
           <Switch
             checked={filters.escalations}
             onCheckedChange={(checked) => apply({ escalations: checked })}

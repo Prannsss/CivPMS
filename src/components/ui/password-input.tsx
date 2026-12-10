@@ -24,7 +24,7 @@ export function PasswordInput({ className, autoComplete = "current-password", ..
           aria-label={visible ? "Hide password" : "Show password"}
           aria-pressed={visible}
           disabled={props.disabled}
-          className="inline-flex size-9 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-surface-sunken hover:text-foreground focus-ring disabled:pointer-events-none sm:size-8"
+          className="inline-flex size-9 items-center justify-center rounded-xs text-muted-foreground transition-colors hover:bg-surface-sunken hover:text-foreground focus-ring disabled:pointer-events-none sm:size-8"
         >
           {visible ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
         </button>

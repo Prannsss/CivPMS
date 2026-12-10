@@ -33,15 +33,23 @@ const NOTCHED = [
   "peer-autofill:[&>legend]:max-w-full",
 ];
 
+/** Height of every floating-label field (owner request 2026-12-10: like Google's outlined fields). */
+export const FLOATING_FIELD_HEIGHT = "h-14";
+
 export type FloatingLabelProps = {
   /** Empty-state position: centred in a one-line input, or on the first line of a textarea. */
   multiline?: boolean;
+  /**
+   * Keep the label on the border at all times: for pickers whose box always shows a value or a
+   * placeholder (Select, Combobox, DateRangePicker).
+   */
+  alwaysFloated?: boolean;
   /** A leading icon/prefix sits in the way: start the resting label after it. */
   hasLeading?: boolean;
 };
 
 /** Label + notched outline for the control rendered just before it. Needs a surrounding <Field>. */
-export function FloatingLabel({ multiline = false, hasLeading = false }: FloatingLabelProps) {
+export function FloatingLabel({ multiline = false, hasLeading = false, alwaysFloated = false }: FloatingLabelProps) {
   const field = useFieldContext();
   if (!field?.floating) return null;
   const text = (
@@ -58,10 +66,10 @@ export function FloatingLabel({ multiline = false, hasLeading = false }: Floatin
         className={cn(
           "pointer-events-none absolute z-[1] max-w-[calc(100%-2rem)] -translate-y-1/2 truncate text-sm leading-5 text-muted-foreground select-none",
           "transition-[top,left,font-size,line-height,color] duration-150 ease-out motion-reduce:transition-none",
-          multiline ? "top-[1.3rem]" : "top-1/2",
-          hasLeading ? "left-10" : "left-3.5",
-          FLOATED,
-          "peer-focus:text-primary-text",
+          alwaysFloated
+            ? "top-0 left-3 text-xs leading-4"
+            : [multiline ? "top-[1.6875rem]" : "top-1/2", hasLeading ? "left-10" : "left-3.5", FLOATED],
+          "peer-focus:text-primary-text peer-aria-expanded:text-primary-text",
           "peer-aria-invalid:text-danger-text",
           "peer-disabled:opacity-60",
         )}
@@ -84,9 +92,11 @@ export function FloatingLabel({ multiline = false, hasLeading = false }: Floatin
           "transition-[border-color,box-shadow] duration-200 ease-in-out",
           "peer-enabled:peer-hover:border-muted-foreground",
           "peer-focus:border-primary peer-focus:ring-[3px] peer-focus:ring-primary/20",
+          // An open picker (Select, Combobox, date range) looks focused too.
+          "peer-aria-expanded:border-primary peer-aria-expanded:ring-[3px] peer-aria-expanded:ring-primary/20",
           "peer-aria-invalid:border-danger peer-aria-invalid:peer-hover:border-danger peer-aria-invalid:peer-focus:ring-danger/20",
           "peer-disabled:border-border-strong",
-          NOTCHED,
+          alwaysFloated ? "[&>legend]:max-w-full" : NOTCHED,
         )}
       >
         <legend className="invisible float-none block h-[11px] max-w-[0.01px] overflow-hidden p-0 text-xs leading-[11px] whitespace-nowrap transition-[max-width] duration-100 ease-out motion-reduce:transition-none">

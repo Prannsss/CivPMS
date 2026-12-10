@@ -127,8 +127,12 @@ Use `tabular-nums` for money, dates and percentages. Format money as `₱1,234,5
 
 ### 2.4 Radius, elevation, motion, focus
 
-- **Radius:** `rounded-xs` 6 · `rounded-sm` 8 · `rounded-md` 12 (inputs, buttons) · `rounded-lg` 16 (cards) ·
-  `rounded-xl` 20 (dialogs, project cards) · `rounded-2xl` 24 · `rounded-full` (pills, icon buttons, search).
+- **Radius (2026-12-10):** **8 px everywhere**: `rounded-sm` … `rounded-2xl` all resolve to 8 px (cards, dialogs,
+  inputs, buttons, menus, panels). `rounded-full` stays for true pills and circles (avatars, icon buttons, search,
+  segmented controls, badges). **Nested corners share a centre:** an element inset by a gap `g` inside an 8 px corner
+  gets `8 − g` (menu, select and combobox items inside a `p-1` list, buttons inside fields → `rounded-xs` 4 px). With a
+  gap of 8 px or more the corners can't share a centre, so the inner element keeps 8 px. Tiny marks (checkbox,
+  Gantt bars, legend swatches) keep their own small radii.
 - **Shadows:** `shadow-xs` and `shadow-sm` for resting controls and cards. `shadow-md` for raised cards and the
   sidebar. `shadow-lg` for dialogs and sheets. `shadow-popover` for menus, popovers and toasts. Dark-mode shadows
   add a 1 px white hairline so elevation stays visible on black.
@@ -357,7 +361,7 @@ import { HomeShell, ProjectShell, TopBarGreeting } from "@/components/shell";
 
 | Component | Key props | Notes |
 |---|---|---|
-| `Field` | `label`, `hint`, `error`, `required`, `disabled`, `htmlFor`, `labelAside` | Wires `id`, `aria-describedby`, `aria-invalid` and `aria-required` into any child control from components/ui. `error` replaces `hint` and is announced (`role="alert"`). **Floating label** (2026-12-10): when the direct child is `Input`, `PasswordInput`, `CurrencyInput`, `DateInput` or `Textarea` (`floatingLabel = true`), the label sits inside the outline like a placeholder and moves onto a notch in the top border on focus, once filled or when autofilled (pure CSS, `floating-label.tsx`); the placeholder shows only while focused and `labelAside` moves under the field. Other children (selects, comboboxes, date ranges, groups) keep the label above. |
+| `Field` | `label`, `hint`, `error`, `required`, `disabled`, `htmlFor`, `labelAside` | Wires `id`, `aria-describedby`, `aria-invalid` and `aria-required` into any child control from components/ui. `error` replaces `hint` and is announced (`role="alert"`). **Floating label** (2026-12-10): when the direct child is `Input`, `PasswordInput`, `CurrencyInput`, `DateInput` or `Textarea` (`floatingLabel = true`), the label sits inside the outline like a placeholder and moves onto a notch in the top border on focus, once filled or when autofilled (pure CSS, `floating-label.tsx`); the placeholder shows only while focused and `labelAside` moves under the field. `Select`, `Combobox` and `DateRangePicker` keep the label on the border at all times. These fields are **56 px** tall (`FLOATING_FIELD_HEIGHT`); controls outside a labelled Field (search boxes, toolbar filters, inline cells) keep 40–44 px. Radio groups, switches and swatches keep the label above. |
 | `FormField` (react-hook-form) | `control`, `name`, `label`, `hint`, `required`, `render` | A `Controller` inside a `Field`. The zod message becomes the error. Use `mode: "onTouched"` so errors appear on blur and on submit. Also `Form` (= `FormProvider`), `FormError`, `useFormRootError()`. |
 | `Input` | `leading`, `trailing`, `invalid`, `wrapperClassName` | Icon or prefix slots. |
 | `PasswordInput` | all `Input` props | Show/hide toggle with `aria-pressed`. |
@@ -413,7 +417,7 @@ then `form.setError("root.serverError", { message })` for the summary.
 | `StatusBadge` | `status: StatusKey`, `label`, `hideIcon`, plus Badge `variant` and `size` | Activity: `not_started` · `ongoing` · `delayed` · `on_hold` · `completed`. Project: `planning` · `active` · `on_hold` · `completed` · `cancelled`. Derived: `delayed` · `budget_exceeded` · `near_budget_limit`. Helpers: `STATUS_META`, `getStatusMeta`, `getStatusTone`, `getStatusLabel`, `getStatusIcon`, plus the `ACTIVITY_STATUSES`, `PROJECT_STATUSES` and `DERIVED_BADGES` arrays. |
 | `Avatar` | `name`, `src`, `size` (`xs`–`xl`), `ring` | Initials fallback with a deterministic soft color. `AvatarGroup` takes `people`, `max` ("+N") and `size`. |
 | `ProjectAvatar` | `name`, `color`, `size` (`sm`–`xl`) | Gradient circle with project initials. |
-| `Card` (`variant`: `default` · `muted` · `interactive`), `CardHeader`, `CardTitle`, `CardDescription`, `CardAction`, `CardContent`, `CardFooter` | | 16 px radius, 20–24 px padding. |
+| `Card` (`variant`: `default` · `muted` · `interactive`), `CardHeader`, `CardTitle`, `CardDescription`, `CardAction`, `CardContent`, `CardFooter` | | 8 px radius, 20–24 px padding. |
 | `StatCard` | `label`, `value`, `icon`, `tone`, `delta {value, trend, sentiment}`, `hint`, `footer` | KPI tile. `sentiment` decides the color, because an "up" in cost is bad. |
 | `Progress` | `value` (0–100 or `null` for indeterminate), `tone` (`auto` = blue, then green at 100), `size`, `label`, `showValue` | |
 | `Meter` | `allocated`, `budget`, `label`, `threshold` (0.9), `formatValue`, `size`, `hideSummary` | Budget meter. Within is blue, near is amber with an icon, exceeded is red with an icon. Summary: "₱8.2M of ₱10M · ₱1.8M remaining". `getBudgetState()` is exported. |
@@ -577,7 +581,7 @@ icon and a "Try again" action.
 | Settings show one section at a time: Project Settings rows with a one-line purpose (`ProjectSettingsView`, `?section=`); Profile and Company settings use `SettingsLayout` (nav switches the panel, `#section` in the URL so email links work; a pill row on phones) | One long page where Status and Delete sit under the details form |
 | Dates: `DateInput` (typed `25 Oct`, `2026-10-25`, `25/10/2026`, `tomorrow`, `+2w` + a calendar with quick picks) and `DateRangePicker` (typed `7d` / `last month` / `1 Oct - 15 Oct`, two-click calendar, presets, Start/End, Philippine time, Apply). Values stay ISO; parsing lives in `lib/domain/date-entry.ts` | Native `<input type="date">` (browser-locale `mm/dd/yyyy`, no presets, inconsistent across browsers) |
 | Chart labels never collide or clip: header labels render only when they fit their segment; S-curve marker labels stay inside the plot and stack when close (`layoutMarkerLabels`). Wide tables show an edge fade where columns continue (`useScrollEdges`) | Text cut off at a segment edge, labels drawn over the axis, columns that look clipped |
-| Modals use the 12 px radius (`rounded-md`); a modal over a modal dims less (`--overlay-stacked`) so only the lower modal recedes; every backdrop blurs 4 px | Two full-strength backdrops that turn the page nearly black |
+| Modals use the 8 px radius; a modal over a modal dims less (`--overlay-stacked`) so only the lower modal recedes; every backdrop blurs 4 px | Two full-strength backdrops that turn the page nearly black |
 | Details read-only first; a pencil in the panel header opens the form and becomes Cancel + Save (Esc cancels, focus returns to the pencil) | Always-open forms with a Save bar at the bottom of a long card |
 | Give project cards blue, green, pink, purple, teal or graphite | Give a project card red, orange or yellow |
 | `primary-text` for links and blue text | `text-primary` on small text (fails AA in dark mode) |

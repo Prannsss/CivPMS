@@ -16,8 +16,9 @@ import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { CalendarGrid } from "./calendar-grid";
 import { controlClasses } from "./control-classes";
+import { FLOATING_FIELD_HEIGHT, FloatingLabel, floatingControlClasses } from "./floating-label";
 import { DateInput } from "./date-input";
-import { useFieldControlProps } from "./field";
+import { useFieldContext, useFieldControlProps } from "./field";
 
 export type DateRangeValue = { from: ISODate | null; to: ISODate | null };
 
@@ -57,6 +58,7 @@ export function DateRangePicker({
   ...props
 }: DateRangePickerProps) {
   const controlProps = useFieldControlProps(props);
+  const floating = useFieldContext()?.floating ?? false;
   const [today] = useState(() => todayInManila());
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<DateRangeValue>(value);
@@ -113,8 +115,8 @@ export function DateRangePicker({
             type="button"
             {...controlProps}
             className={cn(
-              controlClasses,
-              "flex h-11 items-center gap-2.5 pr-10 pl-3.5 text-left sm:h-10",
+              floating ? [floatingControlClasses, FLOATING_FIELD_HEIGHT] : [controlClasses, "h-11 sm:h-10"],
+              "flex items-center gap-2.5 pr-10 pl-3.5 text-left",
               !current && "text-muted-foreground",
             )}
           >
@@ -123,12 +125,13 @@ export function DateRangePicker({
             {current ? null : <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
           </button>
         </PopoverPrimitive.Trigger>
+        {floating ? <FloatingLabel alwaysFloated /> : null}
         {current ? (
           <button
             type="button"
             aria-label="Clear dates"
             onClick={() => onApply({ from: null, to: null })}
-            className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-surface-sunken hover:text-foreground focus-ring sm:size-8"
+            className="absolute top-1/2 right-1 z-[1] grid size-9 -translate-y-1/2 place-items-center rounded-xs text-muted-foreground transition-colors hover:bg-surface-sunken hover:text-foreground focus-ring sm:size-8"
           >
             <X aria-hidden className="size-4" />
           </button>
@@ -282,3 +285,6 @@ export function DateRangePicker({
     </PopoverPrimitive.Root>
   );
 }
+
+/** Inside a <Field>, shows the label on its outline (field.tsx, floating-label.tsx). */
+DateRangePicker.floatingLabel = true;

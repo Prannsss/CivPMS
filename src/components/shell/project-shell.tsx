@@ -19,7 +19,7 @@ export type ProjectShellProps = {
 
 /**
  * Project workspace frame (mockup 8): blue sidebar flush with the left edge, full height, with
- * 12 px rounded top-right and bottom-right corners (collapsible to icons on lg),
+ * 8 px rounded top-right and bottom-right corners (collapsible to icons on lg),
  * top bar and content. Below lg the sidebar becomes an off-canvas sheet opened from the
  * top bar's hamburger.
  */

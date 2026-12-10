@@ -130,7 +130,7 @@ export function DateInput({
                 <button
                   type="button"
                   aria-label={open ? "Close calendar" : "Open calendar"}
-                  className="grid size-9 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-surface-sunken hover:text-foreground focus-ring disabled:pointer-events-none disabled:opacity-50 sm:size-8"
+                  className="grid size-9 place-items-center rounded-xs text-muted-foreground transition-colors hover:bg-surface-sunken hover:text-foreground focus-ring disabled:pointer-events-none disabled:opacity-50 sm:size-8"
                 >
                   <CalendarDays aria-hidden className="size-4" />
                 </button>

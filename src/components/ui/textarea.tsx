@@ -17,7 +17,7 @@ export function Textarea({ className, rows = 4, ...props }: TextareaProps) {
           rows={rows}
           className={cn(
             floatingControlClasses,
-            "field-sizing-content min-h-24 resize-y px-3.5 pt-3 pb-2.5 leading-[1.375rem]",
+            "field-sizing-content min-h-28 resize-y px-3.5 pt-4 pb-3 leading-[1.375rem]",
             className,
           )}
           {...controlProps}

@@ -39,7 +39,7 @@ export function DropdownMenuContent({
 }
 
 const itemClasses = cn(
-  "relative flex min-h-10 cursor-default items-center gap-2.5 rounded-sm px-2.5 py-2 text-sm outline-none select-none sm:min-h-9",
+  "relative flex min-h-10 cursor-default items-center gap-2.5 rounded-xs px-2.5 py-2 text-sm outline-none select-none sm:min-h-9",
   "data-[highlighted]:bg-surface-sunken",
   "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
   "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",

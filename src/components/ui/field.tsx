@@ -21,9 +21,10 @@ type FieldContextValue = {
 };
 
 /**
- * Controls that render a floating label (Input, PasswordInput, CurrencyInput, DateInput, Textarea)
- * carry `floatingLabel = true`. A <Field> whose direct child is one of them hands its label to the
- * control; any other child (selects, comboboxes, groups, custom layouts) keeps the label above.
+ * Controls that render a floating label (Input, PasswordInput, CurrencyInput, DateInput, Textarea,
+ * Select, Combobox, DateRangePicker) carry `floatingLabel = true`. A <Field> whose direct child is
+ * one of them hands its label to the control; any other child (radio groups, switches, swatches,
+ * custom layouts) keeps the label above.
  */
 export type FloatingLabelCapable = { floatingLabel?: boolean };
 

@@ -305,12 +305,15 @@
   --color-project-graphite: var(--project-graphite);
   --color-project-graphite-to: var(--project-graphite-to);
 
-  --radius-xs: 6px;
+  /* One radius, 8px, for every surface and control (owner request 2026-12-10). `xs` is the
+     concentric inner radius for an element inset 4px inside an 8px corner (menu items, buttons
+     inside fields): inner = outer − gap, so both curves share a centre (DESIGN.md §2.4). */
+  --radius-xs: 4px;
   --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
-  --radius-2xl: 24px;
+  --radius-md: 8px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 8px;
 
   --shadow-xs: var(--elev-xs);
   --shadow-sm: var(--elev-sm);

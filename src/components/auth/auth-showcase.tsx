@@ -30,7 +30,7 @@ export function AuthShowcasePanel({ children, className }: AuthShowcasePanelProp
   return (
     <div
       className={cn(
-        "relative isolate flex h-full w-full flex-col overflow-hidden rounded-[28px] p-10 text-white xl:p-12",
+        "relative isolate flex h-full w-full flex-col overflow-hidden rounded-xl p-10 text-white xl:p-12",
         "bg-linear-to-br from-primary via-primary to-project-blue-to shadow-lg",
         "dark:from-project-blue-to dark:via-project-blue-to dark:to-project-graphite-to dark:ring-1 dark:ring-white/10",
         className,

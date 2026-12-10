@@ -5,7 +5,8 @@ import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { matchesQuery } from "./combobox-filter";
 import { controlClasses } from "./control-classes";
-import { useFieldControlProps } from "./field";
+import { FLOATING_FIELD_HEIGHT, FloatingLabel, floatingControlClasses } from "./floating-label";
+import { useFieldContext, useFieldControlProps } from "./field";
 import { Popover, PopoverAnchor, PopoverContent } from "./popover";
 
 export type ComboboxOption = {
@@ -57,6 +58,7 @@ export function Combobox({
   contentClassName,
 }: ComboboxProps) {
   const controlProps = useFieldControlProps({ id, disabled, invalid, "aria-describedby": ariaDescribedBy });
+  const floating = useFieldContext()?.floating ?? false;
   const listId = React.useId();
   const inputRef = React.useRef<HTMLInputElement>(null);
   const anchorRef = React.useRef<HTMLDivElement>(null);
@@ -155,16 +157,17 @@ export function Combobox({
               if (!anchorRef.current?.contains(event.relatedTarget as Node | null)) close();
             }}
             className={cn(
-              controlClasses,
-              "h-11 truncate pr-10 pl-3.5 sm:h-10",
-              open && "border-primary ring-[3px] ring-primary/20",
+              floating
+                ? [floatingControlClasses, FLOATING_FIELD_HEIGHT, "truncate pr-10 pl-3.5 placeholder:text-muted-foreground"]
+                : [controlClasses, "h-11 truncate pr-10 pl-3.5 sm:h-10", open && "border-primary ring-[3px] ring-primary/20"],
               className,
             )}
           />
+          {floating ? <FloatingLabel alwaysFloated /> : null}
           <ChevronDown
             aria-hidden
             className={cn(
-              "pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted-foreground transition-transform duration-150 ease-in-out",
+              "pointer-events-none absolute top-1/2 right-3.5 z-[1] size-4 -translate-y-1/2 text-muted-foreground transition-transform duration-150 ease-in-out",
               open && "rotate-180",
             )}
           />
@@ -201,7 +204,7 @@ export function Combobox({
                 onMouseMove={() => option.value !== activeValue && setActive(option.value)}
                 onClick={() => choose(option)}
                 className={cn(
-                  "relative flex min-h-10 cursor-default items-center rounded-sm py-2 pr-9 pl-2.5 text-sm select-none sm:min-h-9",
+                  "relative flex min-h-10 cursor-default items-center rounded-xs py-2 pr-9 pl-2.5 text-sm select-none sm:min-h-9",
                   "data-[active]:bg-surface-sunken aria-selected:font-medium",
                 )}
               >
@@ -222,3 +225,6 @@ export function Combobox({
     </Popover>
   );
 }
+
+/** Inside a <Field>, shows the label on its outline (field.tsx, floating-label.tsx). */
+Combobox.floatingLabel = true;

@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import { controlClasses } from "./control-classes";
 import { useFieldContext, useFieldControlProps } from "./field";
-import { FloatingLabel, floatingControlClasses } from "./floating-label";
+import { FLOATING_FIELD_HEIGHT, FloatingLabel, floatingControlClasses } from "./floating-label";
 
 export type InputProps = React.ComponentProps<"input"> & {
   /** Decorative icon or prefix inside the left edge (e.g. a search icon or ₱). */
@@ -41,7 +41,8 @@ export function Input({
           data-slot="input"
           className={cn(
             floatingControlClasses,
-            "h-11 px-3.5 sm:h-10",
+            FLOATING_FIELD_HEIGHT,
+            "px-3.5",
             leading ? "pl-10" : null,
             trailing ? "pr-11" : null,
             className,

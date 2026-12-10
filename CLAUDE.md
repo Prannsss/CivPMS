@@ -101,7 +101,7 @@ Project card colors (mockup 7) come from a fixed palette **without red/orange/ye
 
 Typography scale (Poppins is wide — keep body at 14px): display 36/44 600 · h1 28/36 600 · h2 22/30 600 · h3 18/26 600 · body 14/22 400 · body-lg 15/24 · label 13/20 500 · caption 12/16 400. Use `tabular-nums` for money, dates and percentages. Headings use slight negative tracking (-0.01em to -0.02em).
 
-Spacing on a 4px grid; page gutters 16px mobile / 24–32px desktop; card padding 20–24px; radius: sm 8 · md 12 (inputs, buttons) · lg 16 (cards) · xl 20 · full (pills, search). Shadows are subtle; elevation only for popovers/dialogs/toasts. Motion 150–200ms ease-out; honor `prefers-reduced-motion`.
+Spacing on a 4px grid; page gutters 16px mobile / 24–32px desktop; card padding 20–24px; radius: **8px everywhere** (`rounded-sm`…`rounded-2xl` all 8px), `full` for pills/circles; nested elements inset by a small gap use `8 − gap` so the corners share a centre (`rounded-xs` 4px inside `p-1` lists and inside fields) — DESIGN.md §2.4. Shadows are subtle; elevation only for popovers/dialogs/toasts. Motion 150–200ms ease-out; honor `prefers-reduced-motion`.
 
 UX rules (spec §17): one obvious primary action per screen; empty states always explain + offer the action; skeletons instead of spinners for page loads (no layout shift); inline validation on blur and submit with "what's wrong + how to fix"; destructive actions use the confirm dialog stating impact and danger styling; reversible actions show an **Undo** snackbar; plain language; keyboard friendly (Esc closes, visible focus ring, ⌘/Ctrl+K palette); touch targets ≥44px on mobile; WCAG 2.1 AA. Formatting: money `₱1,234,567.89`, dates `10 Oct 2026`, timezone Asia/Manila.
 
