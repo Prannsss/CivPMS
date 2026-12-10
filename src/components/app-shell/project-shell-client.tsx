@@ -25,11 +25,13 @@ export type ProjectShellClientProps = {
   project: ShellProject;
   /** Desktop rail collapsed (from the cookie). */
   sidebarCollapsed?: boolean;
+  /** Desktop rail width in px (from the cookie). */
+  sidebarWidth?: number;
   children: React.ReactNode;
 };
 
 /** Sidebar frame for /projects/[projectId]/*, wired to live data (mockup 8). */
-export function ProjectShellClient({ data, project, sidebarCollapsed = false, children }: ProjectShellClientProps) {
+export function ProjectShellClient({ data, project, sidebarCollapsed = false, sidebarWidth, children }: ProjectShellClientProps) {
   const navItems = useMemo(
     () => getProjectNavItems(project.id).filter((item) => item.id !== "settings" || project.canManage),
     [project.id, project.canManage],
@@ -57,6 +59,7 @@ export function ProjectShellClient({ data, project, sidebarCollapsed = false, ch
     <>
       <ProjectShell
         initialCollapsed={sidebarCollapsed}
+        initialWidth={sidebarWidth}
         sidebar={{
           project: {
             name: project.name,

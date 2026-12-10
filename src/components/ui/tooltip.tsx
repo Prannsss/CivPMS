@@ -16,7 +16,7 @@ export const TooltipTrigger = TooltipPrimitive.Trigger;
 
 export function TooltipContent({
   className,
-  sideOffset = 6,
+  sideOffset = 7,
   collisionPadding = 8,
   children,
   ...props
@@ -35,6 +35,9 @@ export function TooltipContent({
         {...props}
       >
         {children}
+        {/* Pointy triangle towards the trigger (owner request 2026-12-10); Radix keeps it aimed at the
+            trigger when the tooltip shifts to stay on screen. */}
+        <TooltipPrimitive.Arrow width={10} height={5} className="fill-inverse" />
       </TooltipPrimitive.Content>
     </TooltipPrimitive.Portal>
   );

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cookies } from "next/headers";
-import { SIDEBAR_COLLAPSED_COOKIE } from "@/lib/constants";
+import { SIDEBAR_COLLAPSED_COOKIE, SIDEBAR_WIDTH_COOKIE, parseSidebarWidth } from "@/lib/constants";
 import type { ProjectAccess } from "@/server/context";
 import { HomeShellClient } from "./home-shell-client";
 import { loadShellData } from "./load-shell-data";
@@ -27,6 +27,7 @@ export async function ConnectedProjectShell({
 }) {
   const [data, cookieStore] = await Promise.all([loadShellData(), cookies()]);
   const sidebarCollapsed = cookieStore.get(SIDEBAR_COLLAPSED_COOKIE)?.value === "1";
+  const sidebarWidth = parseSidebarWidth(cookieStore.get(SIDEBAR_WIDTH_COOKIE)?.value);
   const { project, permissions } = access;
   const shellProject: ShellProject = {
     id: project.id,
@@ -38,7 +39,7 @@ export async function ConnectedProjectShell({
     canManage: permissions.canEditProject,
   };
   return (
-    <ProjectShellClient data={data} project={shellProject} sidebarCollapsed={sidebarCollapsed}>
+    <ProjectShellClient data={data} project={shellProject} sidebarCollapsed={sidebarCollapsed} sidebarWidth={sidebarWidth}>
       {children}
     </ProjectShellClient>
   );

@@ -97,7 +97,10 @@ export function TopBar({
               "transition-[border-color,background-color,box-shadow] duration-150 hover:border-border-strong hover:bg-surface focus-ring",
             )}
           >
-            <Search aria-hidden className="size-[18px] shrink-0" />
+            <Search
+              aria-hidden
+              className="size-[18px] shrink-0 transition-transform duration-300 ease-in-out motion-safe:group-hover:scale-110 motion-safe:group-hover:-rotate-12"
+            />
             <span className="min-w-0 flex-1 truncate">{searchPlaceholder}</span>
             <span aria-hidden className="flex shrink-0 items-center gap-1">
               <Kbd className="h-6 min-w-6 bg-surface px-1.5 text-xs">{modifier}</Kbd>

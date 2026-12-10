@@ -10,6 +10,9 @@ export const iconButtonVariants = cva(
     "transition-[background-color,border-color,color,transform,scale] duration-200 ease-in-out focus-ring active:scale-95",
     "disabled:pointer-events-none disabled:opacity-50",
     "[&_svg]:pointer-events-none [&_svg]:shrink-0",
+    // Icon hover motion (owner request 2026-12-10): the icon grows a little; `group/icon` lets an
+    // icon add its own move (bell rings, sun turns).
+    "group/icon [&_svg]:transition-transform [&_svg]:duration-300 [&_svg]:ease-in-out motion-safe:hover:[&_svg]:scale-110",
   ],
   {
     variants: {

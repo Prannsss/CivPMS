@@ -143,7 +143,7 @@ export function NotificationBell({
           variant="soft"
           className={className}
         >
-          <Bell aria-hidden />
+          <Bell aria-hidden className="origin-[50%_15%] motion-safe:group-hover/icon:animate-bell-ring" />
           {unread > 0 ? (
             <span
               aria-hidden

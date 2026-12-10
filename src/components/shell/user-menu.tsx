@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { useThemeChoice } from "./theme-toggle";
+import { originOf, useThemeChoice } from "./theme-toggle";
 
 /** Sign-out target: a POST form action (URL such as "/auth/signout" or a server action) or a callback. */
 export type SignOutHandler =
@@ -128,7 +128,7 @@ export function UserMenu({
                 // Stays open so the change is visible; the label always says what a click does.
                 onSelect={(event) => {
                   event.preventDefault();
-                  toggle();
+                  toggle(originOf(event.target instanceof Element ? event.target : null));
                 }}
               >
                 {theme === "dark" ? <Sun aria-hidden /> : <Moon aria-hidden />}

@@ -21,7 +21,7 @@ import {
 import { ProjectAvatar } from "@/components/ui/project-color";
 import type { DerivedBadge, ProjectStatus } from "@/components/ui/status-badge";
 import { SimpleTooltip } from "@/components/ui/tooltip";
-import { SIDEBAR_COLLAPSED_COOKIE } from "@/lib/constants";
+import { SIDEBAR_COLLAPSED_COOKIE, SIDEBAR_WIDTH, SIDEBAR_WIDTH_COOKIE } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { SignOutHandler } from "./user-menu";
 
@@ -82,9 +82,19 @@ const sidebarFocus =
  */
 function railLabel(collapsed: boolean) {
   return cn(
-    "min-w-0 flex-1 overflow-hidden whitespace-nowrap transition-opacity",
-    collapsed ? "opacity-0 duration-100" : "opacity-100 duration-200 delay-150",
+    "min-w-0 overflow-hidden whitespace-nowrap transition-opacity",
+    // Collapsed it takes no room, so the icon centres in the 44 px square.
+    collapsed ? "w-0 flex-none opacity-0 duration-100" : "flex-1 opacity-100 duration-200 delay-150",
   );
+}
+
+/**
+ * Nav item / Logout box. Expanded: full width with 18 px padding. Collapsed: a 44 px square centred
+ * in the rail (`mx-auto`), so the white active pill sits evenly around the icon; the icon keeps
+ * the same x in both states (rail centre = 12 px nav padding + 18 + 10).
+ */
+function railItem(collapsed: boolean) {
+  return collapsed ? "mx-auto w-11 justify-center gap-0 px-0" : "w-full gap-3 px-[18px]";
 }
 
 export type ProjectSidebarProps = {
@@ -193,7 +203,13 @@ export function ProjectSidebar({
           aria-hidden={isCollapsed || undefined}
           className={cn(
             "line-clamp-2 text-base leading-[1.3rem] font-semibold tracking-[-0.01em] break-words transition-opacity",
-            mode === "rail" ? (canCollapse ? "w-[9rem] shrink-0" : "w-[11.5rem] shrink-0") : "min-w-0 flex-1",
+            // Rail: a width tied to the sidebar's (--sidebar-width, set by the shell; 284 − 140 = 9rem),
+            // not to the animating box, so the name never re-wraps while the rail opens or closes.
+            mode === "rail"
+              ? canCollapse
+                ? "w-[calc(var(--sidebar-width,17.75rem)-8.75rem)] shrink-0"
+                : "w-[calc(var(--sidebar-width,17.75rem)-6.25rem)] shrink-0"
+              : "min-w-0 flex-1",
             isCollapsed ? "opacity-0 duration-100" : "opacity-100 duration-200 delay-150",
           )}
         >
@@ -224,7 +240,8 @@ export function ProjectSidebar({
 
       {/* Navigation: Dashboard, then "Planning" and "Manage" groups. Collapsed, a group's heading
           becomes a thin divider in the same slot, so nothing moves. */}
-      <nav aria-label="Project" className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+      {/* overflow-x-hidden: an auto/scroll y-axis would otherwise make x scroll too. */}
+      <nav aria-label="Project" className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-3">
         {groups.map((group, groupIndex) => (
           <div key={group.label ?? `group-${groupIndex}`} className={cn(groupIndex > 0 && "mt-4")}>
             {group.label ? (
@@ -254,7 +271,10 @@ export function ProjectSidebar({
                 const isDisabled = item.disabled;
                 const inner = (
                   <>
-                    <Icon aria-hidden className="size-5 shrink-0" />
+                    <Icon
+                      aria-hidden
+                      className="size-5 shrink-0 transition-transform duration-300 ease-in-out motion-safe:[:hover>&]:scale-110"
+                    />
                     <span className={railLabel(isCollapsed)}>{item.label}</span>
                     {!isCollapsed && item.soon ? (
                       <span
@@ -271,7 +291,8 @@ export function ProjectSidebar({
                   </>
                 );
                 const itemClass = cn(
-                  "flex h-11 w-full items-center gap-3 rounded-md px-[18px] text-[15px] leading-5 font-medium transition-[background-color,color,box-shadow] duration-150",
+                  "flex h-11 items-center rounded-md text-[15px] leading-5 font-medium transition-[background-color,color,box-shadow] duration-150",
+                  railItem(isCollapsed),
                   sidebarFocus,
                   isActive
                     ? "bg-sidebar-active-bg text-sidebar-active-fg shadow-sm"
@@ -331,7 +352,8 @@ export function groupNavItems(items: ReadonlyArray<ProjectNavItem>): NavGroup[] 
 
 function SignOutButton({ signOut, collapsed }: { signOut: SignOutHandler; collapsed: boolean }) {
   const className = cn(
-    "flex h-11 w-full items-center gap-3 rounded-md bg-danger px-[18px] text-[15px] font-medium text-danger-foreground shadow-xs transition-colors hover:bg-danger-hover",
+    "flex h-11 items-center rounded-md bg-danger text-[15px] font-medium text-danger-foreground shadow-xs transition-colors hover:bg-danger-hover",
+    railItem(collapsed),
     sidebarFocus,
   );
   const content = (
@@ -376,4 +398,29 @@ export function useSidebarCollapsed(initial = false): [boolean, (value: boolean)
     setCollapsed(value);
   }, []);
   return [collapsed, update];
+}
+
+/**
+ * Desktop rail width in px, per browser (owner request 2026-12-10: drag the sidebar's edge).
+ * `setWidth` updates live while dragging; `commit` also stores it in the cookie the server reads.
+ */
+export function useSidebarWidth(initial: number = SIDEBAR_WIDTH.default): {
+  width: number;
+  setWidth: (value: number) => void;
+  commit: (value: number) => void;
+} {
+  const [width, setWidthState] = useState(initial);
+  const setWidth = useCallback((value: number) => {
+    setWidthState(clampSidebarWidth(value));
+  }, []);
+  const commit = useCallback((value: number) => {
+    const next = clampSidebarWidth(value);
+    setWidthState(next);
+    document.cookie = `${SIDEBAR_WIDTH_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
+  }, []);
+  return { width, setWidth, commit };
+}
+
+export function clampSidebarWidth(value: number): number {
+  return Math.round(Math.min(SIDEBAR_WIDTH.max, Math.max(SIDEBAR_WIDTH.min, value)));
 }

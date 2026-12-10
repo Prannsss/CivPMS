@@ -18,3 +18,23 @@ export const WBS_MAX_DEPTH = 3;
 
 /** Desktop project-sidebar collapsed flag ("1"/"0"): read by the project layout so the first paint has the right width. */
 export const SIDEBAR_COLLAPSED_COOKIE = "civpms-sidebar-collapsed";
+
+/** Desktop project-sidebar width in px (owner request 2026-12-10: drag the edge to resize). */
+export const SIDEBAR_WIDTH_COOKIE = "civpms-sidebar-width";
+export const SIDEBAR_WIDTH = { min: 240, default: 284, max: 392 } as const;
+
+/** Cookie value → a width within the limits (the default when missing or invalid). */
+export function parseSidebarWidth(value: string | null | undefined): number {
+  const width = Number(value);
+  if (!value || !Number.isFinite(width)) return SIDEBAR_WIDTH.default;
+  return Math.round(Math.min(SIDEBAR_WIDTH.max, Math.max(SIDEBAR_WIDTH.min, width)));
+}
+
+/** Projects home layout ("cards" | "list"): read by the home page so the first paint shows the chosen view. */
+export const PROJECTS_VIEW_COOKIE = "civpms-projects-view";
+export const PROJECTS_VIEWS = ["cards", "list"] as const;
+export type ProjectsView = (typeof PROJECTS_VIEWS)[number];
+
+export function parseProjectsView(value: string | null | undefined): ProjectsView {
+  return value === "list" ? "list" : "cards";
+}

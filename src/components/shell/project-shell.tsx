@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { CommandPalette, type CommandPaletteProps } from "./command-palette";
-import { ProjectSidebar, useSidebarCollapsed, type ProjectSidebarProps } from "./project-sidebar";
+import { ProjectSidebar, useSidebarCollapsed, useSidebarWidth, type ProjectSidebarProps } from "./project-sidebar";
+import { SidebarResizer } from "./sidebar-resizer";
 import { TopBar, type TopBarProps } from "./top-bar";
 
 export type ProjectShellProps = {
@@ -15,6 +16,8 @@ export type ProjectShellProps = {
   contentClassName?: string;
   /** Collapsed state read from the cookie on the server (first paint). */
   initialCollapsed?: boolean;
+  /** Expanded rail width in px, read from the cookie on the server (first paint). */
+  initialWidth?: number;
 };
 
 /**
@@ -23,8 +26,18 @@ export type ProjectShellProps = {
  * top bar and content. Below lg the sidebar becomes an off-canvas sheet opened from the
  * top bar's hamburger.
  */
-export function ProjectShell({ sidebar, topBar, palette, children, contentClassName, initialCollapsed = false }: ProjectShellProps) {
+export function ProjectShell({
+  sidebar,
+  topBar,
+  palette,
+  children,
+  contentClassName,
+  initialCollapsed = false,
+  initialWidth,
+}: ProjectShellProps) {
   const [collapsed, setCollapsed] = useSidebarCollapsed(initialCollapsed);
+  const { width, setWidth, commit } = useSidebarWidth(initialWidth);
+  const [resizing, setResizing] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
@@ -40,9 +53,13 @@ export function ProjectShell({ sidebar, topBar, palette, children, contentClassN
       <aside
         aria-label="Project navigation"
         className={cn(
-          "sticky top-0 hidden h-dvh shrink-0 transition-[width] duration-300 ease-in-out lg:block",
-          collapsed ? "w-[5rem]" : "w-[17.75rem]",
+          "sticky top-0 z-10 hidden h-dvh shrink-0 lg:block",
+          // No animation while the edge is dragged, so the rail follows the pointer exactly.
+          !resizing && "transition-[width] duration-300 ease-in-out",
+          collapsed && "w-[5rem]",
         )}
+        // --sidebar-width lets the project name keep a fixed width while the rail animates.
+        style={{ "--sidebar-width": `${width}px`, width: collapsed ? undefined : width } as React.CSSProperties}
       >
         <ProjectSidebar
           {...sidebar}
@@ -51,6 +68,15 @@ export function ProjectShell({ sidebar, topBar, palette, children, contentClassN
           onCollapsedChange={setCollapsed}
           className="rounded-r-md border-r border-transparent shadow-md dark:border-sidebar-border"
         />
+        {collapsed ? null : (
+          <SidebarResizer
+            width={width}
+            onResize={setWidth}
+            onCommit={commit}
+            onCollapse={() => setCollapsed(true)}
+            onResizingChange={setResizing}
+          />
+        )}
       </aside>
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>

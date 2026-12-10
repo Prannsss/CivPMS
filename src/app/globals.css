@@ -336,6 +336,7 @@
   --animate-pop-out: pop-out 120ms var(--ease-in);
   --animate-page-in: fade-in 200ms var(--ease-out);
   --animate-theme-spin: theme-spin 500ms var(--ease-in-out);
+  --animate-bell-ring: bell-ring 700ms var(--ease-in-out);
   --animate-sheet-in-bottom: sheet-in-bottom 240ms var(--ease-out);
   --animate-sheet-out-bottom: sheet-out-bottom 160ms var(--ease-in);
   --animate-sheet-in-left: sheet-in-left 240ms var(--ease-out);
@@ -401,6 +402,15 @@
   @keyframes theme-spin {
     from { opacity: 0; transform: rotate(-180deg) scale(0.5); }
     to { opacity: 1; transform: rotate(0deg) scale(1); }
+  }
+  /* Notification bell on hover: a short swing from its hook. */
+  @keyframes bell-ring {
+    0%, 100% { rotate: 0deg; }
+    15% { rotate: 14deg; }
+    30% { rotate: -12deg; }
+    45% { rotate: 9deg; }
+    60% { rotate: -6deg; }
+    75% { rotate: 3deg; }
   }
   @keyframes shimmer {
     0%, 100% { opacity: 1; }
@@ -582,4 +592,13 @@
    portalled as direct children of <body>, in opening order. Unlayered so it beats `bg-overlay`. */
 [data-slot="overlay"] ~ [data-slot="overlay"] {
   background-color: var(--overlay-stacked);
+}
+
+/* ---------- Theme ripple (theme-toggle.tsx › switchThemeWithRipple) ----------
+ * The new theme is revealed by a growing circle animated on ::view-transition-new(root) from script;
+ * the browser's default cross-fade is switched off so only the circle moves. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }

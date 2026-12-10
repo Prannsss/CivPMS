@@ -11,6 +11,9 @@ export const buttonVariants = cva(
     "disabled:pointer-events-none aria-disabled:pointer-events-none",
     "[&:disabled:not([aria-busy])]:opacity-50 [&[aria-disabled=true]:not([aria-busy])]:opacity-50",
     "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+    // Icon hover motion (owner request 2026-12-10): the icon grows a little; `group/button` lets a
+    // single icon add its own move (e.g. the "Add project" plus turns).
+    "group/button [&_svg]:transition-transform [&_svg]:duration-300 [&_svg]:ease-in-out motion-safe:hover:[&_svg]:scale-110",
   ],
   {
     variants: {

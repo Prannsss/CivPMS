@@ -32,12 +32,82 @@ export type ProjectCardActions = {
   onDelete: (project: HomeProject) => void;
 };
 
-function derivedFor(project: HomeProject): Array<"delayed" | "budget_exceeded" | "near_budget_limit"> {
+export function derivedFor(project: HomeProject): Array<"delayed" | "budget_exceeded" | "near_budget_limit"> {
   const badges: Array<"delayed" | "budget_exceeded" | "near_budget_limit"> = [];
   if (project.isDelayed) badges.push("delayed");
   if (project.budgetState === "exceeded") badges.push("budget_exceeded");
   else if (project.budgetState === "near") badges.push("near_budget_limit");
   return badges;
+}
+
+/** Weighted progress clamped to 0–100, with its label (one decimal only for small fractions). */
+export function progressOf(project: HomeProject): { percent: number; percentLabel: string } {
+  const percent = Math.max(0, Math.min(100, project.percentComplete));
+  return { percent, percentLabel: formatPercent(percent, { decimals: percent > 0 && percent < 10 && percent % 1 !== 0 ? 1 : 0 }) };
+}
+
+/**
+ * The project's ⋯ menu (open, WBS, settings, archive, delete), shared by the card and the list row.
+ * `className` styles the round trigger for its surface.
+ */
+export function ProjectActionsMenu({
+  project,
+  onArchive,
+  onDelete,
+  className,
+}: { project: HomeProject; className?: string } & ProjectCardActions) {
+  const href = `/projects/${project.id}`;
+  const permissions = projectPermissions({ companyRole: project.myCompanyRole, projectRole: project.myProjectRole });
+  const canArchive = permissions.canArchive && canArchiveProjectStatus(project.status);
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger
+        aria-label={`Actions for ${project.name}`}
+        className={cn(
+          "grid shrink-0 place-items-center rounded-full",
+          "transition-[opacity,background-color,color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2",
+          className,
+        )}
+      >
+        <Ellipsis aria-hidden className="size-[18px]" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuItem asChild>
+          <Link href={href}>
+            <FolderOpen aria-hidden />
+            Open project
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href={`${href}/wbs`}>
+            <ListTree aria-hidden />
+            Work breakdown
+          </Link>
+        </DropdownMenuItem>
+        {permissions.canEditProject ? (
+          <DropdownMenuItem asChild>
+            <Link href={`${href}/settings`}>
+              <Settings aria-hidden />
+              Project settings
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
+        {canArchive || permissions.canDelete ? <DropdownMenuSeparator /> : null}
+        {canArchive ? (
+          <DropdownMenuItem onSelect={() => onArchive(project, !project.isArchived)}>
+            {project.isArchived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
+            {project.isArchived ? "Unarchive project" : "Archive project"}
+          </DropdownMenuItem>
+        ) : null}
+        {permissions.canDelete ? (
+          <DropdownMenuItem variant="danger" onSelect={() => onDelete(project)}>
+            <Trash2 aria-hidden />
+            Delete project
+          </DropdownMenuItem>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }
 
 /** Pill on the gradient: status sits on a dark glass chip, warnings use their solid token fill. */
@@ -63,11 +133,8 @@ function CardChip({ status, className }: { status: StatusKey; className?: string
 export function ProjectCard({ project, onArchive, onDelete }: { project: HomeProject } & ProjectCardActions) {
   const color = getProjectColor(project.color);
   const href = `/projects/${project.id}`;
-  const permissions = projectPermissions({ companyRole: project.myCompanyRole, projectRole: project.myProjectRole });
-  const canArchive = permissions.canArchive && canArchiveProjectStatus(project.status);
   const derived = derivedFor(project);
-  const percent = Math.max(0, Math.min(100, project.percentComplete));
-  const percentLabel = formatPercent(percent, { decimals: percent > 0 && percent < 10 && percent % 1 !== 0 ? 1 : 0 });
+  const { percent, percentLabel } = progressOf(project);
 
   return (
     <article
@@ -106,54 +173,17 @@ export function ProjectCard({ project, onArchive, onDelete }: { project: HomePro
           ) : null}
         </div>
 
-        <DropdownMenu modal={false}>
-          <DropdownMenuTrigger
-            aria-label={`Actions for ${project.name}`}
-            className={cn(
-              "relative z-10 -mt-1 -mr-1 grid size-11 shrink-0 place-items-center rounded-full bg-black/20 text-white sm:size-9",
-              "transition-[opacity,background-color] duration-150 hover:bg-black/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
-              "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-has-[[data-card-link]:focus-visible]:opacity-100",
-              "focus-visible:opacity-100 data-[state=open]:opacity-100",
-            )}
-          >
-            <Ellipsis aria-hidden className="size-[18px]" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuItem asChild>
-              <Link href={href}>
-                <FolderOpen aria-hidden />
-                Open project
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link href={`${href}/wbs`}>
-                <ListTree aria-hidden />
-                Work breakdown
-              </Link>
-            </DropdownMenuItem>
-            {permissions.canEditProject ? (
-              <DropdownMenuItem asChild>
-                <Link href={`${href}/settings`}>
-                  <Settings aria-hidden />
-                  Project settings
-                </Link>
-              </DropdownMenuItem>
-            ) : null}
-            {canArchive || permissions.canDelete ? <DropdownMenuSeparator /> : null}
-            {canArchive ? (
-              <DropdownMenuItem onSelect={() => onArchive(project, !project.isArchived)}>
-                {project.isArchived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
-                {project.isArchived ? "Unarchive project" : "Archive project"}
-              </DropdownMenuItem>
-            ) : null}
-            {permissions.canDelete ? (
-              <DropdownMenuItem variant="danger" onSelect={() => onDelete(project)}>
-                <Trash2 aria-hidden />
-                Delete project
-              </DropdownMenuItem>
-            ) : null}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ProjectActionsMenu
+          project={project}
+          onArchive={onArchive}
+          onDelete={onDelete}
+          className={cn(
+            "relative z-10 -mt-1 -mr-1 size-11 bg-black/20 text-white sm:size-9",
+            "hover:bg-black/35 focus-visible:outline-white",
+            "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-has-[[data-card-link]:focus-visible]:opacity-100",
+            "focus-visible:opacity-100 data-[state=open]:opacity-100",
+          )}
+        />
       </div>
 
       <div className="mt-auto flex flex-col gap-3 pt-8">

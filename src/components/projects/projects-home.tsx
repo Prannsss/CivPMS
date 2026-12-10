@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowDownUp, History, Plus } from "lucide-react";
+import { ArrowDownUp, History, LayoutGrid, List, Plus } from "lucide-react";
 import { PendingInvitations, type PendingInvitation } from "@/components/invitations/pending-invitations";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/components/ui/toaster";
+import { PROJECTS_VIEW_COOKIE, type ProjectsView } from "@/lib/constants";
 import { pluralize } from "@/lib/domain/format";
 import { cn } from "@/lib/utils";
 import { deleteProject, restoreProject, setProjectArchived } from "@/server/actions/projects";
@@ -32,6 +33,7 @@ import {
   type HomeSort,
 } from "./home-filters";
 import { ProjectCard } from "./project-card";
+import { ProjectList } from "./project-list";
 import { RecentlyDeletedSheet } from "./recently-deleted-sheet";
 import { suggestedProjectColor } from "./trash";
 
@@ -47,7 +49,19 @@ export type ProjectsHomeProps = {
   email: string;
   /** Server render time (ISO) for relative times. */
   now: string;
+  /** Cards or list, from the `PROJECTS_VIEW_COOKIE` cookie (so the first paint is right). */
+  initialView?: ProjectsView;
 };
+
+const VIEW_OPTIONS = [
+  { value: "cards", label: "Cards", icon: <LayoutGrid aria-hidden />, iconOnly: true },
+  { value: "list", label: "List", icon: <List aria-hidden />, iconOnly: true },
+] as const;
+
+/** Remembers the chosen view for a year (read on the server by the home page). */
+function storeView(view: ProjectsView) {
+  document.cookie = `${PROJECTS_VIEW_COOKIE}=${view}; path=/; max-age=31536000; samesite=lax`;
+}
 
 /** Filters where the "Add project" tile makes sense (a new project starts in Planning). */
 const TILE_FILTERS: ReadonlySet<HomeFilter> = new Set(["all", "planning", "active"]);
@@ -67,7 +81,9 @@ export function ProjectsHome({
   companyName,
   email,
   now,
+  initialView = "cards",
 }: ProjectsHomeProps) {
+  const [layout, setLayout] = useState<ProjectsView>(initialView);
   const searchParams = useSearchParams();
   const search = searchParams.toString();
   const confirm = useConfirm();
@@ -168,7 +184,7 @@ export function ProjectsHome({
       {hasAnyProject ? <SortSelect sort={query.sort} onChange={(sort) => updateQuery({ sort, q: "" })} /> : null}
       {canCreate && hasAnyProject ? (
         <Button onClick={() => setCreateOpen(true)} data-testid="add-project">
-          <Plus aria-hidden />
+          <Plus aria-hidden className="motion-safe:group-hover/button:rotate-90" />
           Add project
         </Button>
       ) : null}
@@ -209,7 +225,16 @@ export function ProjectsHome({
             <h2 id="projects-grid-heading" className="sr-only">
               Your projects
             </h2>
-            <Toolbar query={query} counts={counts} onChange={(patch) => updateQuery({ ...patch, q: "" })} />
+            <Toolbar
+              query={query}
+              counts={counts}
+              onChange={(patch) => updateQuery({ ...patch, q: "" })}
+              layout={layout}
+              onLayoutChange={(next) => {
+                setLayout(next);
+                storeView(next);
+              }}
+            />
             <p className="sr-only" role="status" aria-live="polite">
               {filtered ? `Showing ${pluralize(visible.length, "project")}.` : ""}
             </p>
@@ -220,6 +245,8 @@ export function ProjectsHome({
                 query=""
                 onReset={() => updateQuery({ filter: "all", q: "" })}
               />
+            ) : layout === "list" ? (
+              <ProjectList projects={visible} onArchive={handleArchive} onDelete={handleDelete} />
             ) : (
               <ul role="list" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" data-testid="projects-grid">
                 {visible.map((project) => (
@@ -255,41 +282,55 @@ function Toolbar({
   query,
   counts,
   onChange,
+  layout,
+  onLayoutChange,
 }: {
   query: HomeQuery;
   counts: Record<HomeFilter, number>;
   onChange: (patch: Partial<HomeQuery>) => void;
+  layout: ProjectsView;
+  onLayoutChange: (layout: ProjectsView) => void;
 }) {
   return (
-    // Spans the full width; seven segments don't fit a phone, so there the row scrolls sideways
-    // inside the page gutter (min-w-max) instead of squeezing the labels.
-    <div className="-mx-4 -my-1 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden">
+    <div className="flex items-center gap-3">
+      {/* Spans the row; seven segments don't fit a phone, so there the status row scrolls sideways
+          from the page gutter (min-w-max) instead of squeezing the labels. Cards | List stays put at
+          the right end, under "Add project". */}
+      <div className="-my-1 -ml-4 min-w-0 flex-1 overflow-x-auto py-1 pl-4 [scrollbar-width:none] sm:-ml-6 sm:pl-6 lg:ml-0 lg:pl-0 [&::-webkit-scrollbar]:hidden">
+        <SegmentedControl
+          aria-label="Filter projects by status"
+          fullWidth
+          className="min-w-max lg:min-w-0"
+          value={query.filter}
+          onValueChange={(filter) => onChange({ filter })}
+          options={HOME_FILTERS.map((filter) => ({
+            value: filter,
+            label: (
+              <span className="inline-flex items-center gap-1.5">
+                {FILTER_LABELS[filter]}
+                {counts[filter] > 0 || filter === query.filter ? (
+                  <span
+                    className={cn(
+                      "min-w-4 rounded-full px-1.5 text-center text-[11px] leading-4 font-semibold tabular-nums",
+                      filter === "attention" && counts.attention > 0
+                        ? "bg-danger-soft text-danger-text"
+                        : "bg-surface-sunken text-muted-foreground in-data-[state=on]:bg-surface-muted",
+                    )}
+                  >
+                    {counts[filter]}
+                  </span>
+                ) : null}
+              </span>
+            ),
+          }))}
+        />
+      </div>
       <SegmentedControl
-        aria-label="Filter projects by status"
-        fullWidth
-        className="min-w-max lg:min-w-0"
-        value={query.filter}
-        onValueChange={(filter) => onChange({ filter })}
-        options={HOME_FILTERS.map((filter) => ({
-          value: filter,
-          label: (
-            <span className="inline-flex items-center gap-1.5">
-              {FILTER_LABELS[filter]}
-              {counts[filter] > 0 || filter === query.filter ? (
-                <span
-                  className={cn(
-                    "min-w-4 rounded-full px-1.5 text-center text-[11px] leading-4 font-semibold tabular-nums",
-                    filter === "attention" && counts.attention > 0
-                      ? "bg-danger-soft text-danger-text"
-                      : "bg-surface-sunken text-muted-foreground in-data-[state=on]:bg-surface-muted",
-                  )}
-                >
-                  {counts[filter]}
-                </span>
-              ) : null}
-            </span>
-          ),
-        }))}
+        aria-label="Show projects as"
+        options={VIEW_OPTIONS}
+        value={layout}
+        onValueChange={onLayoutChange}
+        className="shrink-0"
       />
     </div>
   );

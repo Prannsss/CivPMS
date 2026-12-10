@@ -11,6 +11,7 @@ import type { CommandPaletteGroup, CommandPaletteItem, CommandPaletteProps } fro
 import type { NotificationBellProps, NotificationProjectOption } from "@/components/shell/notification-bell";
 import type { ProjectNavItem } from "@/components/shell/project-sidebar";
 import type { UserMenuProps } from "@/components/shell/user-menu";
+import { switchThemeWithRipple } from "@/components/shell/theme-toggle";
 import type { NotificationRecord } from "@/lib/notifications";
 import { isAlertNotification, toBellItem } from "./notification-items";
 import { useRecentItems, type RecentItem } from "./recent-items";
@@ -278,7 +279,8 @@ export function useConnectedShell(data: ShellData, project?: ProjectPaletteConte
       hint: "Theme",
       icon: <SunMoon />,
       keywords: ["theme", "dark mode", "light mode", "appearance"],
-      onSelect: () => setTheme(resolvedTheme === "dark" ? "light" : "dark"),
+      // Ripples from the screen centre (the palette closes as it runs).
+      onSelect: () => switchThemeWithRipple(resolvedTheme === "dark" ? "light" : "dark", setTheme),
     },
     {
       id: "action:sign-out",

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { NoCompanyState } from "@/components/invitations/no-company-state";
 import { ProjectsHome } from "@/components/projects/projects-home";
 import { PageHeader } from "@/components/ui/page-header";
+import { PROJECTS_VIEW_COOKIE, parseProjectsView } from "@/lib/constants";
 import { companyPermissions } from "@/lib/domain/permissions";
 import { requireOnboarded } from "@/server/context";
 import { getMyPendingInvitations } from "@/server/queries/invitations";
@@ -40,7 +42,7 @@ export default async function HomePage() {
   const permissions = companyPermissions(membership.role);
   const isOwner = membership.role === "owner_pm";
   const trashRequest: Promise<TrashedProject[] | null> = isOwner ? getProjectTrash() : Promise.resolve(null);
-  const [invitations, projects, trash] = await Promise.all([pending, visibleProjects, trashRequest]);
+  const [invitations, projects, trash, cookieStore] = await Promise.all([pending, visibleProjects, trashRequest, cookies()]);
 
   return (
     <ProjectsHome
@@ -53,6 +55,7 @@ export default async function HomePage() {
       companyName={membership.companyName}
       email={email}
       now={new Date().toISOString()}
+      initialView={parseProjectsView(cookieStore.get(PROJECTS_VIEW_COOKIE)?.value)}
     />
   );
 }
