@@ -1,5 +1,3 @@
-import Link from "next/link";
-import { Logo } from "@/components/shell/logo";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
 import { APP_NAME } from "@/lib/constants";
 import { cn } from "@/lib/utils";
@@ -17,9 +15,10 @@ export type AuthFrameProps = {
 
 /**
  * Split layout of the auth, onboarding and invitation screens (mockups 3–5): the form column on
- * the left and the rounded brand panel on the right from `lg`. From `lg` the panel carries the
- * logo and the theme toggle (top right); below `lg`, where the panel is hidden, a small header row
- * shows them above the form.
+ * the left, vertically centred, and the rounded brand panel on the right from `lg`, which carries
+ * the logo and the theme toggle (top right). Below `lg` the panel is hidden and so are they: the
+ * form stands alone (owner request 2026-12-10). `headerAside` (e.g. onboarding's Logout) still
+ * gets a row above the form.
  */
 export function AuthFrame({ children, aside, width = "default", headerAside }: AuthFrameProps) {
   return (
@@ -31,21 +30,10 @@ export function AuthFrame({ children, aside, width = "default", headerAside }: A
         Skip to content
       </a>
       <div className="flex min-w-0 flex-1 flex-col px-4 sm:px-8 lg:px-12 xl:px-16">
-        <header
-          className={cn(
-            "flex h-[72px] shrink-0 items-center justify-between gap-3 sm:h-20",
-            headerAside ? "lg:justify-end" : "lg:hidden",
-          )}
-        >
-          <Link href="/" aria-label={`${APP_NAME} home`} className="inline-flex rounded-md focus-ring lg:hidden">
-            <Logo size="md" priority />
-          </Link>
-          <div className="flex min-w-0 items-center gap-2">
-            {headerAside}
-            <ThemeToggle className="lg:hidden" />
-          </div>
-        </header>
-        <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col justify-start pt-4 pb-8 outline-none sm:justify-center sm:py-12">
+        {headerAside ? (
+          <header className="flex h-[72px] shrink-0 items-center justify-end gap-2 sm:h-20">{headerAside}</header>
+        ) : null}
+        <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col justify-center py-8 outline-none sm:py-12">
           <div className={cn("mx-auto w-full", width === "wide" ? "max-w-[560px]" : "max-w-[400px]")}>{children}</div>
         </main>
       </div>
