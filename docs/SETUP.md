@@ -228,7 +228,9 @@ sign-in keeps working.
 1. <https://vercel.com> → **Add New… → Project** → import the GitHub repository `Prannsss/CivPMS`.
    The framework preset is detected as **Next.js**; leave the build settings as they are.
 2. **Production branch.** Vercel deploys `main` to production by default. Keep it that way:
-   finished work is merged into `main` through pull requests.
+   finished work is merged into `main` through pull requests. Other branches get **no** deployment:
+   `vercel.json` sets `git.deploymentEnabled` to `{ "**": false, "main": true }` (`**` also matches
+   branch names with a slash, such as `feat/…`). Remove that block to get preview deployments back.
 3. **Environment variables** (project **Settings → Environment Variables**). Add every variable from
    your `.env.local` **except** `DEMO_PASSWORD`, with these differences:
 
