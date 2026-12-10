@@ -27,7 +27,7 @@ export type SignUpFormProps = {
 };
 
 /**
- * Mockup 3 / D10: only email + password (+ Google). Name, role and company come in onboarding.
+ * Mockup 3 / D10: Google first, email + password as the fallback. Name, role and company come in onboarding.
  * On success the visitor goes to /check-email to confirm the address.
  */
 export function SignUpForm({ next, initialEmail = "", googleEnabled }: SignUpFormProps) {
@@ -54,8 +54,18 @@ export function SignUpForm({ next, initialEmail = "", googleEnabled }: SignUpFor
 
   const busy = form.formState.isSubmitting || navigating;
 
+  // Google is the main way in; the email form is the fallback for people without a Google account.
+  // While Google is switched off in Supabase its button moves below the form (it only explains).
+  const googleFirst = googleEnabled !== false;
+
   return (
     <div className="flex flex-col gap-6">
+      {googleFirst ? (
+        <>
+          <GoogleButton enabled={googleEnabled} next={next} />
+          <AuthDivider label="or use email" />
+        </>
+      ) : null}
       <form method="post" onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5" aria-label="Sign up">
         <FormError>{rootError?.message}</FormError>
         <Field
@@ -74,7 +84,7 @@ export function SignUpForm({ next, initialEmail = "", googleEnabled }: SignUpFor
             spellCheck={false}
             placeholder="you@company.com"
             leading={<Mail />}
-            autoFocus={!initialEmail}
+            autoFocus={!initialEmail && !googleFirst}
           />
         </Field>
         <Field
@@ -90,8 +100,12 @@ export function SignUpForm({ next, initialEmail = "", googleEnabled }: SignUpFor
         </Button>
       </form>
 
-      <AuthDivider />
-      <GoogleButton enabled={googleEnabled} next={next} />
+      {googleFirst ? null : (
+        <>
+          <AuthDivider />
+          <GoogleButton enabled={googleEnabled} next={next} />
+        </>
+      )}
 
       <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}

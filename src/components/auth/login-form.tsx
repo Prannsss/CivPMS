@@ -28,7 +28,7 @@ export type LoginFormProps = {
   googleEnabled: boolean | null;
 };
 
-/** Mockup 4: email + password, "Forgot password?", Log in, Google, link to sign up. */
+/** Mockup 4: Google first, then email + password ("Forgot password?", Log in), link to sign up. */
 export function LoginForm({ next, initialEmail = "", notice = null, googleEnabled }: LoginFormProps) {
   const router = useRouter();
   const [navigating, setNavigating] = useState(false);
@@ -74,9 +74,18 @@ export function LoginForm({ next, initialEmail = "", notice = null, googleEnable
   }
 
   const busy = form.formState.isSubmitting || navigating;
+  // Google is the main way in; the email form is the fallback for people without a Google account.
+  // While Google is switched off in Supabase its button moves below the form (it only explains).
+  const googleFirst = googleEnabled !== false;
 
   return (
     <div className="flex flex-col gap-6">
+      {googleFirst ? (
+        <>
+          <GoogleButton enabled={googleEnabled} next={next} />
+          <AuthDivider label="or use email" />
+        </>
+      ) : null}
       <form method="post" onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5" aria-label="Log in">
         {rootError?.message ? (
           <FormError>
@@ -118,7 +127,7 @@ export function LoginForm({ next, initialEmail = "", notice = null, googleEnable
             spellCheck={false}
             placeholder="you@company.com"
             leading={<Mail />}
-            autoFocus={!initialEmail}
+            autoFocus={!initialEmail && !googleFirst}
           />
         </Field>
         <Field
@@ -148,8 +157,12 @@ export function LoginForm({ next, initialEmail = "", notice = null, googleEnable
         </Button>
       </form>
 
-      <AuthDivider />
-      <GoogleButton enabled={googleEnabled} next={next} />
+      {googleFirst ? null : (
+        <>
+          <AuthDivider />
+          <GoogleButton enabled={googleEnabled} next={next} />
+        </>
+      )}
 
       <p className="text-center text-sm text-muted-foreground">
         New to CivPMS?{" "}
