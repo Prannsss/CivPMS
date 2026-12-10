@@ -17,7 +17,9 @@ export type AuthFrameProps = {
 
 /**
  * Split layout of the auth, onboarding and invitation screens (mockups 3–5): the form column on
- * the left (logo, content, footer) and the rounded brand panel on the right from `lg`.
+ * the left and the rounded brand panel on the right from `lg`. From `lg` the panel carries the
+ * logo and the theme toggle (top right); below `lg`, where the panel is hidden, a small header row
+ * shows them above the form.
  */
 export function AuthFrame({ children, aside, width = "default", headerAside }: AuthFrameProps) {
   return (
@@ -29,28 +31,33 @@ export function AuthFrame({ children, aside, width = "default", headerAside }: A
         Skip to content
       </a>
       <div className="flex min-w-0 flex-1 flex-col px-4 sm:px-8 lg:px-12 xl:px-16">
-        <header className="flex h-[72px] shrink-0 items-center justify-between gap-3 sm:h-20">
-          <Link href="/" aria-label={`${APP_NAME} home`} className="inline-flex rounded-md focus-ring">
+        <header
+          className={cn(
+            "flex h-[72px] shrink-0 items-center justify-between gap-3 sm:h-20",
+            headerAside ? "lg:justify-end" : "lg:hidden",
+          )}
+        >
+          <Link href="/" aria-label={`${APP_NAME} home`} className="inline-flex rounded-md focus-ring lg:hidden">
             <Logo size="md" priority />
           </Link>
           <div className="flex min-w-0 items-center gap-2">
             {headerAside}
-            <ThemeToggle />
+            <ThemeToggle className="lg:hidden" />
           </div>
         </header>
         <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col justify-start pt-4 pb-8 outline-none sm:justify-center sm:py-12">
           <div className={cn("mx-auto w-full", width === "wide" ? "max-w-[560px]" : "max-w-[400px]")}>{children}</div>
         </main>
-        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-6 text-caption text-muted-foreground">
-          <span>© {APP_NAME}</span>
-          <span>Built for engineering and construction teams</span>
-        </footer>
       </div>
       <aside
         aria-label={`About ${APP_NAME}`}
         className="sticky top-0 hidden h-dvh w-[48%] max-w-[880px] shrink-0 p-4 lg:flex xl:p-5"
       >
         {aside ?? <AuthShowcase />}
+        {/* Level with the panel's logo (panel padding p-10 / xl:p-12 inside the aside's p-4 / xl:p-5). */}
+        <div className="absolute top-[52px] right-[52px] xl:top-[64px] xl:right-[64px]">
+          <ThemeToggle className="bg-white/15 text-white hover:bg-white/25 hover:text-white" />
+        </div>
       </aside>
     </div>
   );
@@ -98,10 +105,12 @@ export function AuthIcon({ tone = "primary", children }: { tone?: keyof typeof a
 /** "or" separator between the email form and Google. */
 export function AuthDivider({ label = "or" }: { label?: string }) {
   return (
-    <div className="flex items-center gap-3" role="separator" aria-label={label}>
-      <span className="h-px flex-1 bg-border" />
+    // Plain text between two decorative rules. No aria-label: "or use email" as a label would also
+    // match getByLabel("Email") and confuse screen-reader label lookups.
+    <div className="flex items-center gap-3">
+      <span aria-hidden className="h-px flex-1 bg-border" />
       <span className="text-caption font-medium tracking-wide text-muted-foreground uppercase">{label}</span>
-      <span className="h-px flex-1 bg-border" />
+      <span aria-hidden className="h-px flex-1 bg-border" />
     </div>
   );
 }

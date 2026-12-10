@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useId } from "react";
+import { createContext, isValidElement, useContext, useId } from "react";
 import { CircleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Label } from "./label";
@@ -15,7 +15,23 @@ type FieldContextValue = {
   invalid: boolean;
   required: boolean;
   disabled: boolean;
+  /** The control draws the label inside its outline (floating label) instead of above it. */
+  floating: boolean;
+  label: React.ReactNode;
 };
+
+/**
+ * Controls that render a floating label (Input, PasswordInput, CurrencyInput, DateInput, Textarea)
+ * carry `floatingLabel = true`. A <Field> whose direct child is one of them hands its label to the
+ * control; any other child (selects, comboboxes, groups, custom layouts) keeps the label above.
+ */
+export type FloatingLabelCapable = { floatingLabel?: boolean };
+
+function supportsFloatingLabel(children: React.ReactNode): boolean {
+  if (!isValidElement(children)) return false;
+  const type = children.type as FloatingLabelCapable | string;
+  return typeof type !== "string" && type.floatingLabel === true;
+}
 
 const FieldContext = createContext<FieldContextValue | null>(null);
 
@@ -89,6 +105,7 @@ export function Field({
   const generatedId = useId();
   const id = htmlFor ?? `field-${generatedId}`;
   const invalid = Boolean(error);
+  const floating = Boolean(label) && supportsFloatingLabel(children);
   const value: FieldContextValue = {
     id,
     labelId: `${id}-label`,
@@ -99,17 +116,24 @@ export function Field({
     invalid,
     required,
     disabled,
+    floating,
+    label,
   };
+  const message = invalid ? (
+    <FieldError id={value.errorId}>{error}</FieldError>
+  ) : hint ? (
+    <FieldHint id={value.hintId}>{hint}</FieldHint>
+  ) : null;
 
   return (
     <FieldContext.Provider value={value}>
       <div
         data-slot="field"
         data-invalid={invalid || undefined}
-        className={cn("flex min-w-0 flex-col gap-1.5", className)}
+        className={cn("flex min-w-0 flex-col gap-1.5", floating && "pt-1.5", className)}
         {...props}
       >
-        {label || labelAside ? (
+        {!floating && (label || labelAside) ? (
           <div className="flex items-center justify-between gap-3">
             {label ? (
               <Label id={value.labelId} htmlFor={id} required={required} className={cn(disabled && "opacity-60")}>
@@ -122,11 +146,15 @@ export function Field({
           </div>
         ) : null}
         {children}
-        {invalid ? (
-          <FieldError id={value.errorId}>{error}</FieldError>
-        ) : hint ? (
-          <FieldHint id={value.hintId}>{hint}</FieldHint>
-        ) : null}
+        {floating && labelAside ? (
+          // With the label inside the outline, extras such as "Forgot password?" sit under the field.
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">{message}</div>
+            <div className="shrink-0">{labelAside}</div>
+          </div>
+        ) : (
+          message
+        )}
       </div>
     </FieldContext.Provider>
   );

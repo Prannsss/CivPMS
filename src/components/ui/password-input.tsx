@@ -33,3 +33,6 @@ export function PasswordInput({ className, autoComplete = "current-password", ..
     />
   );
 }
+
+/** Takes the surrounding <Field>'s label as a floating label (field.tsx). */
+PasswordInput.floatingLabel = true;

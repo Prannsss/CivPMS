@@ -357,7 +357,7 @@ import { HomeShell, ProjectShell, TopBarGreeting } from "@/components/shell";
 
 | Component | Key props | Notes |
 |---|---|---|
-| `Field` | `label`, `hint`, `error`, `required`, `disabled`, `htmlFor`, `labelAside` | Wires `id`, `aria-describedby`, `aria-invalid` and `aria-required` into any child control from components/ui. `error` replaces `hint` and is announced (`role="alert"`). |
+| `Field` | `label`, `hint`, `error`, `required`, `disabled`, `htmlFor`, `labelAside` | Wires `id`, `aria-describedby`, `aria-invalid` and `aria-required` into any child control from components/ui. `error` replaces `hint` and is announced (`role="alert"`). **Floating label** (2026-12-10): when the direct child is `Input`, `PasswordInput`, `CurrencyInput`, `DateInput` or `Textarea` (`floatingLabel = true`), the label sits inside the outline like a placeholder and moves onto a notch in the top border on focus, once filled or when autofilled (pure CSS, `floating-label.tsx`); the placeholder shows only while focused and `labelAside` moves under the field. Other children (selects, comboboxes, date ranges, groups) keep the label above. |
 | `FormField` (react-hook-form) | `control`, `name`, `label`, `hint`, `required`, `render` | A `Controller` inside a `Field`. The zod message becomes the error. Use `mode: "onTouched"` so errors appear on blur and on submit. Also `Form` (= `FormProvider`), `FormError`, `useFormRootError()`. |
 | `Input` | `leading`, `trailing`, `invalid`, `wrapperClassName` | Icon or prefix slots. |
 | `PasswordInput` | all `Input` props | Show/hide toggle with `aria-pressed`. |

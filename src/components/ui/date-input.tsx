@@ -209,3 +209,6 @@ export function DateInput({
     </PopoverPrimitive.Root>
   );
 }
+
+/** Takes the surrounding <Field>'s label as a floating label (field.tsx). */
+DateInput.floatingLabel = true;

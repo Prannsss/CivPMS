@@ -2,7 +2,8 @@
 
 import { cn } from "@/lib/utils";
 import { controlClasses } from "./control-classes";
-import { useFieldControlProps } from "./field";
+import { useFieldContext, useFieldControlProps } from "./field";
+import { FloatingLabel, floatingControlClasses } from "./floating-label";
 
 export type InputProps = React.ComponentProps<"input"> & {
   /** Decorative icon or prefix inside the left edge (e.g. a search icon or ₱). */
@@ -23,6 +24,41 @@ export function Input({
   ...props
 }: InputProps) {
   const controlProps = useFieldControlProps(props);
+  const floating = useFieldContext()?.floating ?? false;
+
+  if (floating) {
+    // Label inside the outline (see floating-label.tsx). The placeholder only shows while focused;
+    // a blank one is still needed so :placeholder-shown can tell an empty field.
+    return (
+      <div className={cn("relative flex w-full items-center", wrapperClassName)}>
+        {leading ? (
+          <span className="pointer-events-none absolute left-3.5 z-[1] flex items-center text-muted-foreground [&_svg:not([class*='size-'])]:size-4">
+            {leading}
+          </span>
+        ) : null}
+        <input
+          type={type}
+          data-slot="input"
+          className={cn(
+            floatingControlClasses,
+            "h-11 px-3.5 sm:h-10",
+            leading ? "pl-10" : null,
+            trailing ? "pr-11" : null,
+            className,
+          )}
+          {...controlProps}
+          placeholder={controlProps.placeholder || " "}
+        />
+        <FloatingLabel hasLeading={Boolean(leading)} />
+        {trailing ? (
+          <span className="absolute right-1 z-[1] flex items-center text-muted-foreground [&_svg:not([class*='size-'])]:size-4">
+            {trailing}
+          </span>
+        ) : null}
+      </div>
+    );
+  }
+
   const input = (
     <input
       type={type}
@@ -57,3 +93,6 @@ export function Input({
     </div>
   );
 }
+
+/** Takes the surrounding <Field>'s label as a floating label (field.tsx). */
+Input.floatingLabel = true;

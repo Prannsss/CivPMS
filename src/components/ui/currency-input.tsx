@@ -67,3 +67,6 @@ export function CurrencyInput({
     />
   );
 }
+
+/** Takes the surrounding <Field>'s label as a floating label (field.tsx). */
+CurrencyInput.floatingLabel = true;
