@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchShortcut, shortcutStrokes, strokeFromEvent } from "./shortcuts";
+import { matchShortcut, shortcutSections, shortcutStrokes, strokeFromEvent } from "./shortcuts";
 
 const items = [
   { id: "wbs", shortcut: ["G", "W"] },
@@ -41,5 +41,22 @@ describe("matchShortcut", () => {
   it("ignores everything else", () => {
     expect(matchShortcut(items, ["D"])).toEqual({ kind: "none" });
     expect(matchShortcut(items, ["G", "X"])).toEqual({ kind: "none" });
+  });
+});
+
+describe("shortcutSections", () => {
+  it("lists General first, then each group's shortcuts once, skipping disabled items", () => {
+    const sections = shortcutSections(
+      [
+        { id: "project", heading: "Test Project", items: [{ id: "a", label: "Dashboard", shortcut: ["G", "D"] }, { id: "b", label: "Soon", shortcut: ["G", "X"], disabled: true }] },
+        { id: "projects", heading: "Projects", items: [{ id: "c", label: "Bridge" }] },
+        { id: "actions", heading: "Actions", items: [{ id: "d", label: "Dupe", shortcut: ["G", "D"] }, { id: "e", label: "Theme", shortcut: ["⇧", "D"] }] },
+      ],
+      "Ctrl",
+    );
+    expect(sections.map((section) => section.id)).toEqual(["general", "project", "actions"]);
+    expect(sections[0].rows[0].keys).toEqual(["Ctrl", "K"]);
+    expect(sections[1].rows.map((row) => row.label)).toEqual(["Dashboard"]);
+    expect(sections[2].rows.map((row) => row.label)).toEqual(["Theme"]);
   });
 });

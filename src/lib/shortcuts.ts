@@ -60,3 +60,44 @@ export function isShortcutTarget(target: EventTarget | null): boolean {
   }
   return true;
 }
+
+export type ShortcutRow = { id: string; label: string; keys: ReadonlyArray<string> };
+export type ShortcutSection = { id: string; heading: string; rows: ShortcutRow[] };
+
+/**
+ * The "?" list: General (palette, help, Esc), then each group's items that have a shortcut, each
+ * key combination once (the first item wins) and disabled items left out.
+ */
+export function shortcutSections(
+  groups: ReadonlyArray<{
+    id: string;
+    heading: string;
+    items: ReadonlyArray<{ id: string; label: string; shortcut?: ReadonlyArray<string>; disabled?: boolean }>;
+  }>,
+  modifier: string,
+): ShortcutSection[] {
+  const seen = new Set<string>();
+  const sections: ShortcutSection[] = [
+    {
+      id: "general",
+      heading: "General",
+      rows: [
+        { id: "palette", label: "Search and commands", keys: [modifier, "K"] },
+        { id: "help", label: "Keyboard shortcuts", keys: ["?"] },
+        { id: "close", label: "Close a dialog or menu", keys: ["Esc"] },
+      ],
+    },
+  ];
+  for (const group of groups) {
+    const rows: ShortcutRow[] = [];
+    for (const item of group.items) {
+      if (!item.shortcut || item.disabled) continue;
+      const key = item.shortcut.join(" ");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      rows.push({ id: item.id, label: item.label, keys: item.shortcut });
+    }
+    if (rows.length > 0) sections.push({ id: group.id, heading: group.heading, rows });
+  }
+  return sections;
+}

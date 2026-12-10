@@ -9,6 +9,7 @@ import { Kbd } from "@/components/ui/kbd";
 import { Spinner } from "@/components/ui/spinner";
 import { isShortcutTarget, matchShortcut, SEQUENCE_TIMEOUT_MS, strokeFromEvent } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
+import { ShortcutsDialog } from "./shortcuts-dialog";
 
 export type CommandPaletteItem = {
   id: string;
@@ -145,6 +146,8 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [helpOpen, setHelpOpen] = useState(false);
+  const modifier = useModifierKeyLabel();
 
   useCommandPaletteShortcut(() => onOpenChange(!open), enableShortcut);
 
@@ -154,106 +157,130 @@ export function CommandPalette({
     if (item.onSelect) item.onSelect();
     else if (item.href) router.push(item.href);
   };
-  useItemShortcuts(groups, run, !open);
+  useItemShortcuts(groups, run, !open && !helpOpen);
+
+  // "?" lists every shortcut (not while typing, and not while the palette has the keyboard).
+  useEffect(() => {
+    if (open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "?" || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+      if (!isShortcutTarget(event.target) && !helpOpen) return;
+      event.preventDefault();
+      setHelpOpen((value) => !value);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, helpOpen]);
 
   const showRecent = query.trim() === "" && recent && recent.length > 0;
 
   return (
-    <DialogPrimitive.Root
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) setQuery("");
-        onOpenChange(next);
-      }}
-    >
-      <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay data-slot="overlay" className="fixed inset-0 z-50 bg-overlay backdrop-blur-xs data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out" />
-        <DialogPrimitive.Content
-          aria-describedby={undefined}
-          className={cn(
-            "fixed inset-x-3 top-3 z-50 flex max-h-[min(40rem,calc(100dvh-1.5rem))] flex-col overflow-hidden rounded-md border border-border bg-surface text-foreground shadow-lg outline-none",
-            "sm:inset-x-auto sm:top-[12vh] sm:left-1/2 sm:w-[calc(100vw-3rem)] sm:max-w-3xl sm:-translate-x-1/2",
-            "data-[state=open]:animate-pop-in data-[state=closed]:animate-pop-out",
-          )}
-        >
-          <DialogPrimitive.Title className="sr-only">Search and commands</DialogPrimitive.Title>
-          <Command
-            label="Search and commands"
-            loop
-            shouldFilter={shouldFilter}
-            // Match on label/hint/keywords only — the item value carries internal ids.
-            filter={(_value, search, keywords) => defaultFilter(keywords?.join(" ") ?? "", search)}
-            className="flex min-h-0 flex-1 flex-col"
+    <>
+      <DialogPrimitive.Root
+        open={open}
+        onOpenChange={(next) => {
+          if (!next) setQuery("");
+          onOpenChange(next);
+        }}
+      >
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Overlay data-slot="overlay" className="fixed inset-0 z-50 bg-overlay backdrop-blur-xs data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out" />
+          <DialogPrimitive.Content
+            aria-describedby={undefined}
+            className={cn(
+              "fixed inset-x-3 top-3 z-50 flex max-h-[min(40rem,calc(100dvh-1.5rem))] flex-col overflow-hidden rounded-md border border-border bg-surface text-foreground shadow-lg outline-none",
+              "sm:inset-x-auto sm:top-[12vh] sm:left-1/2 sm:w-[calc(100vw-3rem)] sm:max-w-3xl sm:-translate-x-1/2",
+              "data-[state=open]:animate-pop-in data-[state=closed]:animate-pop-out",
+            )}
           >
-            <div className="flex items-center gap-3 border-b border-border px-4">
-              <Search aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-              <Command.Input
-                value={query}
-                onValueChange={(value) => {
-                  setQuery(value);
-                  onQueryChange?.(value);
-                }}
-                placeholder={placeholder}
-                className="h-14 min-w-0 flex-1 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground"
-              />
-              {loading ? <Spinner size="sm" label="Searching" className="text-muted-foreground" /> : null}
-              <Kbd className="hidden sm:inline-flex">Esc</Kbd>
-            </div>
-            {toolbar ? <div className="flex items-center gap-2 border-b border-border px-4 py-2">{toolbar}</div> : null}
-            <Command.List className="min-h-0 flex-1 scroll-py-2 overflow-y-auto overscroll-contain p-2">
-              <Command.Empty className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-                <span aria-hidden className="grid size-11 place-items-center rounded-full bg-surface-sunken text-muted-foreground">
-                  <SearchX className="size-5" />
-                </span>
-                <span className="text-sm font-medium text-foreground">
-                  {query ? <>No results for “{query}”</> : "Start typing to search"}
-                </span>
-                <span className="text-[13px] text-muted-foreground">Try a project name, a WBS code like 1.2.3, or a person.</span>
-              </Command.Empty>
+            <DialogPrimitive.Title className="sr-only">Search and commands</DialogPrimitive.Title>
+            <Command
+              label="Search and commands"
+              loop
+              shouldFilter={shouldFilter}
+              // Match on label/hint/keywords only — the item value carries internal ids.
+              filter={(_value, search, keywords) => defaultFilter(keywords?.join(" ") ?? "", search)}
+              className="flex min-h-0 flex-1 flex-col"
+            >
+              <div className="flex items-center gap-3 border-b border-border px-4">
+                <Search aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+                <Command.Input
+                  value={query}
+                  onValueChange={(value) => {
+                    setQuery(value);
+                    onQueryChange?.(value);
+                  }}
+                  placeholder={placeholder}
+                  className="h-14 min-w-0 flex-1 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground"
+                />
+                {loading ? <Spinner size="sm" label="Searching" className="text-muted-foreground" /> : null}
+                <Kbd className="hidden sm:inline-flex">Esc</Kbd>
+              </div>
+              {toolbar ? <div className="flex items-center gap-2 border-b border-border px-4 py-2">{toolbar}</div> : null}
+              <Command.List className="min-h-0 flex-1 scroll-py-2 overflow-y-auto overscroll-contain p-2">
+                <Command.Empty className="flex flex-col items-center gap-2 px-6 py-12 text-center">
+                  <span aria-hidden className="grid size-11 place-items-center rounded-full bg-surface-sunken text-muted-foreground">
+                    <SearchX className="size-5" />
+                  </span>
+                  <span className="text-sm font-medium text-foreground">
+                    {query ? <>No results for “{query}”</> : "Start typing to search"}
+                  </span>
+                  <span className="text-[13px] text-muted-foreground">Try a project name, a WBS code like 1.2.3, or a person.</span>
+                </Command.Empty>
 
-              {showRecent ? (
-                <PaletteGroup heading="Recent">
-                  {recent.map((item) => (
-                    <PaletteItem key={`recent-${item.id}`} item={{ ...item, icon: item.icon ?? <History /> }} valuePrefix="recent" onRun={run} />
-                  ))}
-                </PaletteGroup>
-              ) : null}
-
-              {groups.map((group) =>
-                group.items.length > 0 ? (
-                  <PaletteGroup key={group.id} heading={group.heading}>
-                    {group.items.map((item) => (
-                      <PaletteItem key={item.id} item={item} valuePrefix={group.id} onRun={run} />
+                {showRecent ? (
+                  <PaletteGroup heading="Recent">
+                    {recent.map((item) => (
+                      <PaletteItem key={`recent-${item.id}`} item={{ ...item, icon: item.icon ?? <History /> }} valuePrefix="recent" onRun={run} />
                     ))}
                   </PaletteGroup>
-                ) : null,
-              )}
-            </Command.List>
-            <div className="hidden items-center gap-4 border-t border-border bg-surface-muted px-4 py-2.5 text-xs text-muted-foreground sm:flex">
-              <span className="inline-flex items-center gap-1.5">
-                <Kbd>↑</Kbd>
-                <Kbd>↓</Kbd>
-                to navigate
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Kbd>
-                  <CornerDownLeft aria-hidden className="size-3" />
-                </Kbd>
-                to open
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Kbd>Esc</Kbd>
-                to close
-              </span>
-              <span className="ml-auto inline-flex items-center gap-1.5">
-                <Kbd>G</Kbd>
-                then a letter to jump without opening this
-              </span>
-            </div>
-          </Command>
-        </DialogPrimitive.Content>
-      </DialogPrimitive.Portal>
-    </DialogPrimitive.Root>
+                ) : null}
+
+                {groups.map((group) =>
+                  group.items.length > 0 ? (
+                    <PaletteGroup key={group.id} heading={group.heading}>
+                      {group.items.map((item) => (
+                        <PaletteItem key={item.id} item={item} valuePrefix={group.id} onRun={run} />
+                      ))}
+                    </PaletteGroup>
+                  ) : null,
+                )}
+              </Command.List>
+              <div className="hidden items-center gap-4 border-t border-border bg-surface-muted px-4 py-2.5 text-xs text-muted-foreground sm:flex">
+                <span className="inline-flex items-center gap-1.5">
+                  <Kbd>↑</Kbd>
+                  <Kbd>↓</Kbd>
+                  to navigate
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Kbd>
+                    <CornerDownLeft aria-hidden className="size-3" />
+                  </Kbd>
+                  to open
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Kbd>Esc</Kbd>
+                  to close
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpenChange(false);
+                    setQuery("");
+                    setHelpOpen(true);
+                  }}
+                  className="ml-auto inline-flex items-center gap-1.5 rounded-xs px-1 hover:text-foreground focus-ring"
+                >
+                  <Kbd>?</Kbd>
+                  all keyboard shortcuts
+                </button>
+              </div>
+            </Command>
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
+      <ShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} groups={groups} modifier={modifier} />
+    </>
   );
 }
 
