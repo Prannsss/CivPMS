@@ -5,8 +5,12 @@
  * Failure → /login?error=<code> (oauth_failed, oauth_not_configured, link_expired, link_invalid);
  * the login page turns it into a message with `authRedirectError()`. Raw provider text is never
  * forwarded.
+ *
+ * `popup=1` (Google sign-in in a small window): both outcomes end on /auth/popup instead, which
+ * reports to the page that opened it and closes (src/lib/auth-popup.ts).
  */
 import { NextResponse, type NextRequest } from "next/server";
+import { authPopupResultPath } from "@/lib/auth-popup";
 import { ONBOARDING_PATH, loginErrorPath } from "@/lib/auth-routes";
 import {
   authRedirectCodeFor,
@@ -21,7 +25,13 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 function redirectToLogin(request: NextRequest, code: AuthRedirectErrorCode): NextResponse {
-  return NextResponse.redirect(new URL(loginErrorPath(authRedirectParam(code)), request.url));
+  const error = authRedirectParam(code);
+  const path = isPopup(request) ? authPopupResultPath({ error }) : loginErrorPath(error);
+  return NextResponse.redirect(new URL(path, request.url));
+}
+
+function isPopup(request: NextRequest): boolean {
+  return request.nextUrl.searchParams.get("popup") === "1";
 }
 
 /** Maps `?error=…&error_code=…&error_description=…` sent back by Supabase or the provider. */
@@ -58,5 +68,5 @@ export async function GET(request: NextRequest) {
   }
 
   const next = safeNextPath(searchParams.get("next"), ONBOARDING_PATH);
-  return NextResponse.redirect(new URL(next, request.url));
+  return NextResponse.redirect(new URL(isPopup(request) ? authPopupResultPath({ next }) : next, request.url));
 }

@@ -221,7 +221,8 @@ sign-in keeps working.
    Config, **Production** only) and redeploy. "Continue with Google" then becomes Google's own button:
    a small Google window (or Chrome's sign-in dialog) that names `civpms.prannsss.dev` instead of
    the Supabase address. Without the variable, on previews, or when Google's script is blocked, the
-   button falls back to the full-page redirect above.
+   button still signs in through a small popup window, but that window names the Supabase address
+   (full-page only if the browser blocks popups).
 
 ## 8. Deploy on Vercel
 

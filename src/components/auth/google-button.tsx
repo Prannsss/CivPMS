@@ -8,9 +8,10 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toaster";
+import { AUTH_POPUP_CHANNEL, AUTH_POPUP_WINDOW_NAME, authPopupFeatures, parseAuthPopupMessage } from "@/lib/auth-popup";
 import { ONBOARDING_PATH } from "@/lib/auth-routes";
 import { publicGoogleClientId } from "@/lib/env";
-import { DEFAULT_MESSAGES, toAppError } from "@/lib/errors";
+import { authRedirectError, DEFAULT_MESSAGES, toAppError } from "@/lib/errors";
 import { createGoogleNonce, GOOGLE_GSI_SCRIPT, googleButtonWidth } from "@/lib/google-sign-in";
 import { createClient } from "@/lib/supabase/client";
 import { cleanNext } from "./auth-flow";
@@ -56,8 +57,8 @@ export type GoogleButtonProps = {
 /**
  * "Continue with Google". With `NEXT_PUBLIC_GOOGLE_CLIENT_ID` set (and Google on in Supabase) it is
  * Google's own button, which signs in through a small Google popup or the browser's sign-in dialog
- * and shows this site's domain (D50). Otherwise, or if Google's script can't load, it is our button
- * with the full-page Supabase OAuth redirect.
+ * and shows this site's domain (D50). Otherwise, or if Google's script can't load, it is our button,
+ * which runs Supabase's Google OAuth in a small popup window (full-page if popups are blocked).
  */
 export function GoogleButton(props: GoogleButtonProps) {
   if (publicGoogleClientId && props.enabled !== false) {
@@ -66,9 +67,38 @@ export function GoogleButton(props: GoogleButtonProps) {
   return <RedirectGoogleButton {...props} />;
 }
 
-/** Full-page OAuth (PKCE) redirect; returns through /auth/callback. */
+/**
+ * Supabase OAuth (PKCE) in a small popup window (owner request 2026-12-10): the window returns
+ * through /auth/callback?popup=1 → /auth/popup, which reports back on a BroadcastChannel and
+ * closes (src/lib/auth-popup.ts). If the browser blocks the popup, the same flow runs full-page.
+ */
 function RedirectGoogleButton({ enabled, next, label = "Continue with Google" }: GoogleButtonProps) {
+  const router = useRouter();
   const [pending, setPending] = useState(false);
+  const destination = cleanNext(next) ?? ONBOARDING_PATH;
+
+  // The popup's verdict. Session cookies are already set by then, so a navigation is enough.
+  useEffect(() => {
+    if (!("BroadcastChannel" in window)) return;
+    const channel = new BroadcastChannel(AUTH_POPUP_CHANNEL);
+    channel.onmessage = (event: MessageEvent) => {
+      const message = parseAuthPopupMessage(event.data, destination);
+      if (!message) return;
+      setPending(false);
+      if (message.ok) {
+        router.replace(message.next);
+        router.refresh();
+        return;
+      }
+      const failure = authRedirectError(message.error);
+      if (failure?.code === "OAUTH_NOT_CONFIGURED") {
+        toast.info("Google sign-in isn't set up yet", { description: failure.message });
+      } else {
+        toast.error("Couldn't sign in with Google", { description: failure?.message ?? DEFAULT_MESSAGES.OAUTH_FAILED });
+      }
+    };
+    return () => channel.close();
+  }, [destination, router]);
 
   async function start() {
     if (enabled === false) {
@@ -77,14 +107,39 @@ function RedirectGoogleButton({ enabled, next, label = "Continue with Google" }:
       });
       return;
     }
+    // Open the window now, inside the click, or the browser's popup blocker steps in; its address
+    // is set once Supabase has built the Google URL.
+    const popup =
+      "BroadcastChannel" in window
+        ? window.open(
+            "",
+            AUTH_POPUP_WINDOW_NAME,
+            authPopupFeatures({
+              x: window.screenX,
+              y: window.screenY,
+              width: window.outerWidth,
+              height: window.outerHeight,
+            }),
+          )
+        : null;
     setPending(true);
-    const destination = cleanNext(next) ?? ONBOARDING_PATH;
-    const redirectTo = `${window.location.origin}/auth/callback?${new URLSearchParams({ next: destination }).toString()}`;
+    const params = new URLSearchParams({ next: destination });
+    if (popup) params.set("popup", "1");
+    const redirectTo = `${window.location.origin}/auth/callback?${params.toString()}`;
     try {
-      const { error } = await createClient().auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
+      const { data, error } = await createClient().auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo, skipBrowserRedirect: popup !== null },
+      });
       if (error) throw error;
-      // The browser is now leaving for Google; keep the spinner until it does.
+      if (popup) {
+        popup.location.href = data.url;
+        popup.focus();
+        setPending(false);
+      }
+      // Without a popup the browser is now leaving for Google; keep the spinner until it does.
     } catch (error) {
+      popup?.close();
       setPending(false);
       const appError = toAppError(error);
       if (appError.code === "OAUTH_NOT_CONFIGURED") {
