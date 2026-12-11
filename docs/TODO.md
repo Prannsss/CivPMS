@@ -19,8 +19,8 @@ Most take minutes; several block the agent work below. Status is what could be c
 - [ ] **Turn on leaked-password protection** — Supabase → Authentication → Passwords (HaveIBeenPwned check; may need a paid plan). Still off on 11 Dec.
 - [x] **Paste the two updated email templates** from `supabase/templates/` into Supabase → Authentication → Email templates (wording now says "Log in"). Part of O-7.
 - [x] **O-2** Rotate the Brevo API key that was pasted in chat; put the new one only in `.env.local` and Vercel.
-- [ ] **O-3** Create the free Supabase project `civpms-staging` (Singapore) and give the agent access → unblocks B-03.
-- [ ] **O-4** Backup bucket (Cloudflare R2 or Backblaze B2, write-only keys), an `age` key pair kept offline, GitHub repo secrets → unblocks B-04.
+- [x] ~~**O-3** Create the free Supabase project `civpms-staging`~~ — dropped 11 Dec (D98).
+- [x] ~~**O-4** Backup bucket and `age` key~~ — dropped 11 Dec (D98).
 - [ ] **O-5** Sentry project (free plan); DSN and a build-only token in Vercel → unblocks B-06.
 - [x] **O-6** Vercel: Pro plan, env vars `APP_URL`, `SUPABASE_SECRET_KEY`, `BREVO_*`, `CRON_SECRET`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, region `sin1` (owner, 11 Dec).
 - [x] **O-7** Supabase Auth URLs: Site URL `https://civpms.prannsss.dev` (auth logs show it is set, 10 Dec); confirm Redirect URLs `https://civpms.prannsss.dev/**` + `http://localhost:3000/**`, then re-paste `confirm-signup.html` (now `next={{ .RedirectTo }}`) and test the emails (HANDOFF §5.4).
@@ -37,8 +37,8 @@ Most take minutes; several block the agent work below. Status is what could be c
 
 Detail: [ROADMAP §2](ROADMAP.md#2-before-phase-2).
 
-- [ ] **B-03** Staging: apply every migration, seed demo data, point Vercel Preview at staging (needs O-3).
-- [ ] **B-04** Nightly encrypted off-site backup (GitHub Action, `pg_dump` + `age`, `rclone crypt` of both buckets, 35-day retention) — **before any Phase 2 migration** (needs O-4).
+- [x] ~~**B-03** Staging~~ — dropped 11 Dec (D98): tests use tagged records on the live database and remove them afterwards.
+- [x] ~~**B-04** Nightly encrypted off-site backup~~ — dropped 11 Dec (D98). Accepted risk: no backup until Supabase Pro at go-live.
 - [x] **B-05** Web CI `.github/workflows/web.yml`: secret-key guard (`npm run check:secrets`), lint, typecheck, Vitest, build, `npm audit`. Gitleaks not added yet (its action needs a pinned SHA we could not verify from here); GitHub secret scanning covers the public repo meanwhile.
 - [ ] **B-06** Error reporting with Sentry (needs O-5).
 - [x] **B-07** Pin Vercel functions to `sin1` in `vercel.json` (`"regions": ["sin1"]`).
@@ -56,13 +56,13 @@ delivered the read-only halves of P2-05b, P2-11 and P2-13a/b.
 - [ ] P2-03 Dependency graph module
 - [ ] P2-04a/b CPM forward/backward pass, float, critical path, property tests, benchmark
 - [ ] P2-05a Schedule intents, Undo inverse, permissions, schemas · P2-05b baseline compare, filter + sort model
-- [ ] P2-06 / P2-07 / P2-08 Database: links + schedule revision · `apply_schedule_change` · `set_baseline` + calendar snapshot (needs B-04 first)
+- [ ] P2-06 / P2-07 / P2-08 Database: links + schedule revision · `apply_schedule_change` · `set_baseline` + calendar snapshot (SQL-tested in a rolled-back transaction before applying, D98)
 - [ ] P2-09 Server schedule pipeline + actions · P2-10 rewire WBS/calendar actions · P2-22 non-working-date warnings
 - [ ] P2-11 Chart legend (tokens done) · P2-12 Schedule panel + predecessor picker
 - [ ] P2-13a/b/c Gantt core, styles, critical path + baseline overlay · P2-14a/b Gantt editing (move, resize, drag-to-link, touch)
 - [ ] P2-15 Baselines sheet + Set new baseline · P2-16 Dashboard CPM forecast
 - [ ] P2-17a Shared filters (WBS list, graph, Gantt) · P2-17b WBS column sorting · P2-23 Deliverable "Over budget" chip
-- [ ] P2-18 Audit labels for links/baselines · P2-19 Mobile + accessibility pass · P2-20 Performance check on staging (needs B-03) · P2-21 E2E, screenshots, docs
+- [ ] P2-18 Audit labels for links/baselines · P2-19 Mobile + accessibility pass · P2-20 Performance check on a tagged `[P2]` project in the live database, removed afterwards (D98) · P2-21 E2E, screenshots, docs
 
 ## 4. Later phases
 

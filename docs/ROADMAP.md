@@ -53,10 +53,10 @@ These foundations come first because the live database now holds the owner's rea
 | B-02 | **Done 21 Nov** (`docs/owner-decisions`). Record the plan lock as **D24** in DECISIONS.md (Scheduling & WBS group): migration `20261023090000_plan_lock.sql` is applied and SQL test 11 is green and committed (`910219c`) | Agent | 0.25 d | First |
 | O-1 | **Done 21 Nov**: all 9 "Decide first" questions accepted as recommended (DECISIONS.md → Owner answers) | Owner | 30 min | Before P2-04a / P2-06 |
 | O-2 | Rotate the Brevo API key that was pasted in chat; put the new one only in `.env.local` and Vercel | Owner | 10 min | Now |
-| O-3 | Create the free Supabase project **civpms-staging** (Singapore) and give the agent access (check the organisation still has a free-project slot) | Owner | 15 min | Before B-03 |
-| B-03 | Staging setup: apply every migration, seed demo data, point Vercel **Preview** at staging (Preview never holds the production secret key), document it in SETUP.md | Agent (+ owner for env vars) | 0.5 d | Before P2-20 |
-| O-4 | Backup target: a client-owned bucket (Cloudflare R2 or Backblaze B2) with write-only keys, an `age` key pair (private key kept offline by the client), GitHub repo secrets | Owner | 30 min | Before B-04 |
-| B-04 | Nightly encrypted off-site backup (pulled forward from P5-45): GitHub Action at 02:00 Manila, `pg_dump` encrypted with `age`, `rclone crypt` copy of the `project-media` and `avatars` buckets, 35-day retention, logs never print secrets (the repo is public) | Agent | 0.75 d | Before any Phase 2 migration |
+| O-3 | **Dropped 11 Dec (D98).** ~~Create the free Supabase project **civpms-staging** (Singapore) and give the agent access (check the organisation still has a free-project slot)~~ | Owner | — | — |
+| B-03 | **Dropped 11 Dec (D98).** ~~Staging setup: apply every migration, seed demo data, point Vercel **Preview** at staging (Preview never holds the production secret key), document it in SETUP.md~~ | Agent | — | — |
+| O-4 | **Dropped 11 Dec (D98).** ~~Backup target: a client-owned bucket (Cloudflare R2 or Backblaze B2) with write-only keys, an `age` key pair (private key kept offline by the client), GitHub repo secrets~~ | Owner | — | — |
+| B-04 | **Dropped 11 Dec (D98).** ~~Nightly encrypted off-site backup (pulled forward from P5-45): GitHub Action at 02:00 Manila, `pg_dump` encrypted with `age`, `rclone crypt` copy of the `project-media` and `avatars` buckets, 35-day retention, logs never print secrets (the repo is public)~~ | Agent | — | — |
 | B-05 | Web CI `.github/workflows/web.yml` (pulled forward from P5-38): typecheck, lint, Vitest, `next build` with placeholder env, `npm audit --omit=dev --audit-level=high`, gitleaks over full history, guard that `SUPABASE_SECRET_KEY` is read only in `src/lib/supabase/admin.ts`; actions pinned by SHA like `backend.yml` | Agent | 0.75 d | Before Phase 2 |
 | O-5 | Create a Sentry project (free Developer plan); put the DSN and a build-only auth token in Vercel | Owner | 15 min | Before B-06 |
 | B-06 | Error reporting (pulled forward from P5-37): `@sentry/nextjs`, `instrumentation.ts`, `instrumentation-client.ts`, new `global-error.tsx`, `route-error.tsx` tags the same reference id it shows, scrubber for emails/tokens/cookies/action arguments, replay off, tunnel route `/monitoring` exempted in `src/proxy.ts` | Agent | 1 d | Before Phase 2 |
@@ -138,7 +138,7 @@ Legend: **Built** · **Partial** (what is missing and where it lands) · **P2–
 | 18.5 | Gantt component spike | P2 | P2-01a |
 | 18.6 | Environment variables | Built | Renamed (D3); Sentry B-06; VAPID and Google Picker keys P5 |
 | 18.7 | Deployment and ownership | Partial | Hosting decided; Platform Admin P5; account ownership open (question 31) |
-| 19 | Security and privacy | Partial | RLS, EXIF stripping, immutable log, 30-day trash built; off-site backups B-04; retention, privacy notice, rights P5 |
+| 19 | Security and privacy | Partial | RLS, EXIF stripping, immutable log, 30-day trash built; off-site backups dropped (D98), Supabase Pro daily backups at go-live; retention, privacy notice, rights P5 |
 | 20 | Non-functional targets | Partial | 2,000-row WBS tested; Gantt/CPM P2; app shell, load, accessibility P5 |
 | 21 | Phasing | N/A | This roadmap |
 | 22 | Assumptions | Partial | A11/A13/A15 P2; A2/A3/A14/A17/A19 P3; A18 P4; A20/A21/A24/A26/A27 P5; A7 question 37 |
@@ -156,7 +156,7 @@ Legend: **Built** · **Partial** (what is missing and where it lands) · **P2–
 - **Package IDs** keep the phase plans' numbers (Phase 4 was renumbered P4-01 … P4-13 after D7); a split package gets letter suffixes, a new package takes the next free number. Sizes: **S** 0.5 d · **S–M** 0.75 d · **M** 1 d · **L** 1.5 d.
 - **Notification types** live in a table from Phase 3 on (P3-02a); later phases **insert rows**, never rewrite the list. TypeScript lists (`NOTIFICATION_TYPES`, `TYPE_FAMILY`, `NOTIFICATION_EVENT_TYPES`) are append-only.
 - **Files under `src/components/wbs/*`** are edited by one package at a time, in this order: P2-10 → P2-22 → P2-12 → P2-17a → P2-17b → P2-23 → P3-13a → P5-19 → P5-22.
-- **Tests that write data** use tagged records (`[P2]` … `[P5]`). Heavy seeds, load tests and destructive drills run on **staging**, never on production.
+- **Tests that write data** use tagged records (`[P2]` … `[P5]`). There is **no staging project (D98)**: heavy seeds run on the live database as tagged records and are removed afterwards; no destructive drills on it. Migrations are reviewed and SQL-tested in a rolled-back transaction before they are applied.
 
 ---
 
@@ -269,7 +269,7 @@ Not in Stage A: links, CPM, critical path, drag editing, Set new baseline, share
 | P2-04b | CPM backward pass, float, critical path, property tests, benchmark | 04a | M 1 | Domain lane | 200 random networks hold all properties; benchmark < 100 ms; `diffSchedule`, `scheduleDrift` |
 | P2-05a | Schedule intents, Undo inverse, permissions, schemas | 04b | M 1 | Domain lane | Undo round-trip property test; new permission flags; link/baseline/change schemas |
 | P2-05b | Baseline compare, Gantt view model, filter + sort model | 04b | M 1 | Parallel with 05a | §5.4 range rules; overrun segment; filter and sort URL round trip; parents kept when a child matches |
-| P2-06 | DB M1: links, start constraint, schedule revision, RLS, audit | B-04, B-10, Q4–Q5 | M 1 | DB lane (parallel with domain) | Applied + version-repaired; test 12 structure/RLS/rev/log parts pass; rev unchanged by name, cost, %; types regenerated; advisors clean |
+| P2-06 | DB M1: links, start constraint, schedule revision, RLS, audit | B-10, Q4–Q5 | M 1 | DB lane (parallel with domain) | Applied + version-repaired; test 12 structure/RLS/rev/log parts pass; rev unchanged by name, cost, %; types regenerated; advisors clean |
 | P2-07 | DB M2: `apply_schedule_change`, loop finder + validator, holiday years, link transfer, move guard, constraint key, calendar rev | 06 | M 1 | DB lane | Test 12 complete; tests 06, 07, 11 still pass; new codes mapped in `errors.ts` |
 | P2-08 | DB M3: `set_baseline`, calendar snapshot + back-fill, baseline log | 07, Q6 | S 0.5 | DB lane | Test 13 passes; existing baselines back-filled `approximate`; test 06 still passes |
 | P2-09 | Server schedule pipeline + actions | 05a, 05b, 07 | M 1 | After domain + DB | Retries `SCHEDULE_CHANGED` ≤ 2×; loads holiday years first; Undo refused after a change; unit tests; manual script on `[P2]` tenant |
@@ -289,7 +289,7 @@ Not in Stage A: links, CPM, critical path, drag editing, Set new baseline, share
 | P2-23 | Deliverable "Over budget" chip | 17b | S 0.5 | No (WBS files) | Chip + tooltip on list, graph and Gantt grid when Budget Exceeded; pure helper with tests |
 | P2-18 | Audit labels and filters (links, baselines, schedule notes) | 06 | S 0.5 | Parallel | New types and labels render; Undo shown as a note; CSV includes them; f3-audit green |
 | P2-19 | Mobile + accessibility pass | 13c, 14b, 17a | S–M 0.75 | — | axe: no serious/critical issues on Gantt; keyboard-only script; 390/768/1440 px light + dark screenshots |
-| P2-20 | Performance check on staging | 14b, B-03, B-07 | M 1 | — | 2,000 activities: bars < 2.5 s, no long task > 200 ms, p95 frame < 50 ms, drag round trip < 1.5 s; numbers in HANDOFF |
+| P2-20 | Performance check on a tagged `[P2]` project in the live database, removed afterwards (D98) | 14b, B-07 | M 1 | — | 2,000 activities: bars < 2.5 s, no long task > 200 ms, p95 frame < 50 ms, drag round trip < 1.5 s; numbers in HANDOFF |
 | P2-21 | E2E, screenshots, docs, handoff | all | M 1 | Last | `p2-gantt.spec.ts` + full suite green; D25, D50–D59 written; DATABASE/DOMAIN/DESIGN/HANDOFF updated; pushed |
 
 **Lanes:** domain 02/03 → 04a → 04b → 05a ∥ 05b · DB 06 → 07 → 08 · spike 01a · tokens 11 any time · app 09 → 10 → 22 → 12 → 17a → 17b → 23 (WBS chain) and 13a → 13b → {13c, 14a → 14b}; 15, 16, 18 alongside; 19 → 20 → 21 last.
@@ -549,8 +549,8 @@ New preference family **Sharing** (`sharing`). Emails (Brevo, branded like invit
 | D92 | Web push owned by Phase 5 with a minimal **push-only service worker** (`push` and `notificationclick` handlers only; no caching, nothing offline, D7): `push_subscriptions`, a `push` channel per type (defaults in question 28), sent by the existing dispatcher with `web-push` and VAPID keys; permission asked only on an explicit click; on iPhone it works after Add to Home Screen (P3-25 icon) | §14 / A20 best effort |
 | D93 | Observability: Sentry (B-06); public **`/api/health`** (DB + job windows, 200/503) and bearer-protected `/api/health/details` for uptime; one external monitor on the app only; **nothing ever pings Render** (keep-alive off) | Errors and job health visible; Render keeps sleeping |
 | D94 | Security headers and a per-request nonce **CSP**, report-only for ≥ 7 days then enforced; includes `worker-src 'self' blob:` (import/ZIP Workers and the push worker) and `manifest-src 'self'` (home-screen icon), with the `/s/*` headers applied last; zero violations on every e2e spec | Must not break Workers, push, the manifest or Google Picker |
-| D95 | Backups: nightly encrypted off-site copy (B-04) + Supabase **Pro** at go-live (daily backups, no pausing; question 2); PITR only if a contract needs < 24 h data loss; RPO 24 h, RTO 4 h; restore drill before go-live and quarterly | §19 "restore tested" |
-| D96 | Functions in `sin1` (B-07); budgets in section 5.2; load tests and destructive drills only on staging (B-03) | §20 |
+| D95 | Backups: ~~nightly encrypted off-site copy (B-04)~~ dropped (D98); Supabase **Pro** at go-live (daily backups, no pausing; question 2); PITR only if a contract needs < 24 h data loss; RPO 24 h, RTO 4 h; restore drill before go-live and quarterly | §19 "restore tested" |
+| D96 | Functions in `sin1` (B-07); budgets in section 5.2; no staging (D98): load tests only on a temporary project created for the test, never on production | §20 |
 | D97 | (narrowed) §17.2 conflict diff: `STALE_VERSION` opens "Changed by Maria Santos 2 minutes ago" with a Field · Yours · Theirs table and Reload / Keep mine. Request access moved to D73 | One owner per feature |
 
 **Data model (in order)**
@@ -647,12 +647,12 @@ SQL tests: **30_search.sql** (every sync path, RLS matrix, scopes, modes incl. a
 | P5-39 | CSP enforce + security review | 38 (+ ≥ 7 days) | S–M 0.75 | Ops | Findings table; High/Critical fixed; advisors clean; CSP enforced with e2e green |
 | P5-40 | Remaining debt (HANDOFF §4): 2027 Eid / 2028 holidays when proclaimed; surface the D21 "clear parent values" failure as a warning; audit date filters shown as `10 Oct 2026` instead of the browser locale | — | S–M 0.75 | Any time | Holidays migration; D21 warning tested; audit date format; HANDOFF §4 emptied |
 | P5-41 | Performance verification + fixes | 18, 26, 37 | M 1 | Verification | Section 5.2 budgets recorded; bundle budget enforced in CI; P2 bench and large Gantt re-run |
-| P5-42a | Load-test setup on staging | 41, B-03 | S–M 0.75 | Verification | 300 staging users; token helper; seed; no secrets in git |
+| P5-42a | Load-test setup on a temporary Supabase project created for the test and deleted after (D98); optional | 41 | S–M 0.75 | Verification | 300 staging users; token helper; seed; no secrets in git |
 | P5-42b | k6 load test + report | 42a | M 1 | Verification | 300 users meet the budgets, or a written compute recommendation |
 | P5-43 | Accessibility audit (axe + manual) | UI packages merged | M 1 | Verification | Every route scanned; manual flows; findings table; `docs/ACCESSIBILITY.md` |
 | P5-44a | Accessibility + §17 fixes: auth, home, workspace, WBS, Gantt, calendar | 43 | M 1 | After 43 | axe serious/critical = 0 in these areas; checklist green or accepted with a reason |
 | P5-44b | Accessibility + §17 fixes: field, inspections, S-curve, sharing, import/export, admin | 43 | M 1 | Parallel with 44a | Same for these areas |
-| P5-45 | Restore drill + DR/incident/breach runbook | B-04 | S–M 0.75 | Parallel | Restore into a scratch project; SQL tests + golden path green there; RPO/RTO recorded; runbook notes that Vault share-link copies do not survive a restore into another project (links still work by hash; "Copy link" needs Reset) |
+| P5-45 | Restore drill (from Supabase Pro's daily backup, at go-live) + DR/incident/breach runbook | Supabase Pro | S–M 0.75 | Parallel | Restore into a scratch project; SQL tests + golden path green there; RPO/RTO recorded; runbook notes that Vault share-link copies do not survive a restore into another project (links still work by hash; "Copy link" needs Reset) |
 | P5-46 | Go-live configuration and checks | 37, 38, 31b, Q31–Q32 | S–M 0.75 | — | Read-only `verify-production` script passes: headers, health, redirects, OAuth URIs, email DNS; Supabase plan and Auth settings; Vercel plan/region/env/crons; Render `APP_ORIGINS`; demo clean-up run (keeps `rhecy`); first Platform Admin added |
 | P5-47 | UAT preparation | 46 | S–M 0.75 | — | `docs/UAT.md` scripts and exit criteria; in-app feedback button emails support with route + reference id; accounts ready |
 | P5-48 | UAT support + fix buffer | 47 | ≤ 5 d total | During UAT | One ≤ 1-day package per S1/S2 defect, triaged daily; client sign-off recorded |
@@ -681,14 +681,14 @@ SQL tests: **30_search.sql** (every sync path, RLS matrix, scopes, modes incl. a
 | App shell (home, project dashboard) | Interactive < 3 s on a mid-range phone over 4G: LCP ≤ 2.5 s, hydrated ≤ 3 s | P5-41 |
 | First-load JavaScript of shell routes | ≤ 220 KB gzip; Gantt, PDF, Excel and ZIP libraries load only where used | P5-41 (CI budget) |
 | CPM recompute | < 500 ms (spec); CI guard < 100 ms at 2,000 leaves / 4,000 links | P2-04b |
-| Gantt with 2,000 activities | bars < 2.5 s; no long task > 200 ms; p95 frame < 50 ms; drag round trip < 1.5 s | P2-20 (staging) |
+| Gantt with 2,000 activities | bars < 2.5 s; no long task > 200 ms; p95 frame < 50 ms; drag round trip < 1.5 s | P2-20 (tagged project, live DB) |
 | Progress cascade | 2,000 leaves < 1.5 s | P3-02b |
 | S-curve | compute for 5,000 leaves < 150 ms; page server render < 800 ms (560 activities) | P3-08, P3-19 |
 | Viewer calendar | 62 days < 200 ms in SQL; `/s/<token>` TTFB < 1 s from `sin1` | P4-03, P4-13 |
 | Search | database p95 ≤ 60 ms; keystroke → results ≤ 200 ms after the debounce | P5-02, P5-41 |
 | Import | apply 5,000 rows ≤ 10 s; dry run ≤ 3 s; parse a 5,000-row XLSX ≤ 3 s; 10 MB XML ≤ 5 s | P5-03a/b, P5-41 |
 | Exports | Gantt PDF (2,000 rows) ≤ 20 s; full report ≤ 30 s; WBS Excel (5,000 rows) ≤ 5 s | P5-26, P5-28, P5-41 |
-| Load (staging) | 300 concurrent users: errors < 0.5 %, page TTFB p95 ≤ 1.2 s, RPC p95 ≤ 500 ms, DB CPU < 70 % | P5-42b |
+| Load (temporary project, optional) | 300 concurrent users: errors < 0.5 %, page TTFB p95 ≤ 1.2 s, RPC p95 ≤ 500 ms, DB CPU < 70 % | P5-42b |
 | Availability | ≥ 99.5 % | uptime monitor (P5-37) |
 
 ### 5.3 Security and privacy (§19)
@@ -700,7 +700,7 @@ SQL tests: **30_search.sql** (every sync path, RLS matrix, scopes, modes incl. a
 - **Secrets:** the secret key only in `src/lib/supabase/admin.ts` (CI guard); database-side secrets in Supabase Vault; gitleaks over the public history; Preview never holds production secrets; logs never print environment values.
 - **Headers and CSP** (D94), HSTS, `nosniff`, `frame-ancestors 'none'`; Auth settings reviewed in P5-39 (email confirmation, minimum password 10, rate limits, MFA for admins, redirect allow-list).
 - **RA 10173** (not legal advice): privacy notice and terms for counsel review, consent for members and viewers, download and deletion rights, 1-year retention with warnings, breach runbook, data minimisation in monitoring (no session replay, scrubbed events). Drafts kept in the browser (D7) contain field notes; they stay on that device, are cleared on success and sign-out, and are mentioned in the privacy notice.
-- **Backups:** encrypted nightly copy kept 35 days (B-04), Supabase Pro daily backups at go-live, restore drill (P5-45).
+- **Backups:** the nightly off-site copy (B-04) is dropped (D98); Supabase Pro daily backups at go-live, restore drill (P5-45). Until go-live the live database has **no backup**.
 
 ### 5.4 Observability
 - **Errors:** Sentry from B-06; every error page shows a reference id that matches the Sentry event.
@@ -728,7 +728,7 @@ Each package updates the doc for what it changed: `docs/DECISIONS.md` (its D-num
 
 ```
 BEFORE PHASE 2   B-01 Final QA ✓ (28 Oct) · B-02 record D24
-                 B-03 staging · B-04 backups · B-05 CI · B-06 Sentry · B-07 sin1 · B-08 FormField · B-09 D7 clean-up · B-10 avatar fix   (light, parallel)
+                 ~~B-03 staging · B-04 backups~~ (dropped, D98) · B-05 CI · B-06 Sentry · B-07 sin1 · B-08 FormField · B-09 D7 clean-up · B-10 avatar fix   (light, parallel)
                  Owner: O-1 "Decide first" answers, O-2…O-13 by their deadlines
 
 DATABASE LANE    one agent, strictly serial — the backbone of the critical path (≈ 22 agent-days)
@@ -762,7 +762,7 @@ ANY TIME         P2-11 chart tokens · P3-25 home-screen icon · P5-24 react-pdf
 One list, de-duplicated. Answer only where you disagree with the recommendation. Already decided and not asked: hosting stack, domain, Render keep-alive off, `rhecy@civpms.test` kept, offline mode dropped (D7), home-screen icon kept.
 
 ### Decide first (these block Phases 2–3)
-1. **Staging:** create a free second Supabase project `civpms-staging` for heavy seeds, load tests and destructive drills? Recommended: yes, before Phase 2 (check the organisation still has a free-project slot).
+1. **Staging:** create a free second Supabase project `civpms-staging` for heavy seeds, load tests and destructive drills? Recommended: yes, before Phase 2 (check the organisation still has a free-project slot). **Answered 11 Dec: no staging (D98).**
 2. **Backups and plan:** start a nightly encrypted off-site copy now (client-owned bucket, client holds the key) and move production to Supabase Pro at go-live? Recommended: yes to both; add PITR only if a contract needs < 24 h of possible data loss.
 3. **Linked work moving earlier:** when a predecessor finishes early, do linked work packages move earlier too, or only ever later? Recommended: move earlier; "Start no earlier than" pins a date; every move has Undo.
 4. **Lag unit:** waits/overlaps between linked work in whole working days, even in Hours display (2 days shows as 16 h)? Recommended: yes.
@@ -820,7 +820,7 @@ One list, de-duplicated. Answer only where you disagree with the recommendation.
 | 1 | **Inspectors on sites with no signal cannot submit until they are back online** (offline mode dropped, D7) | Draft autosave, retry-safe submits and a form that keeps everything (P3-23); clear "No connection — try again" copy. **Confirm with the client**, because §13 was a client-spec item |
 | 2 | Agents are interrupted by usage limits mid-task | Packages ≤ 1.5 days, checkpoint commits with RESUME notes, prompt merges and pushes |
 | 3 | The serial database lane delays everything behind it | One dedicated DB agent; domain lanes one phase ahead; app lanes start as soon as their RPCs exist |
-| 4 | The live database holds the owner's real company and the free plan has no backups | Staging for heavy and destructive work (B-03), nightly encrypted backup (B-04), Supabase Pro at go-live, tagged test records, restore drill |
+| 4 | The live database holds the owner's real company and the free plan has no backups | Staging and nightly backups were **dropped by the owner (D98)**, so this risk is accepted until go-live. Left: migrations SQL-tested in a rolled-back transaction before they are applied, tagged test records removed after use, no destructive tests on the live database, Supabase Pro daily backups at go-live, restore drill |
 | 5 | The free Gantt libraries lack baselines, today line and critical path, or fail at 2,000 rows | Spike gate before any Gantt UI (P2-01a), fallback library, own renderer as last resort (+4–6 days) |
 | 6 | Date off-by-one between the Gantt library's `Date` objects and ISO dates (UTC+8 vs UTC) | Adapter built on local-midnight dates, tested on both time zones (P2-13a) |
 | 7 | Render free cold starts (30–60 s) during photo uploads | Warm-up ping when the sheet opens, 45 s timeout then browser upload, `Retry-After` honoured; nothing keeps Render awake |
