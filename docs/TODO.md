@@ -21,7 +21,7 @@ Most take minutes; several block the agent work below. Status is what could be c
 - [x] **O-2** Rotate the Brevo API key that was pasted in chat; put the new one only in `.env.local` and Vercel.
 - [x] ~~**O-3** Create the free Supabase project `civpms-staging`~~ — dropped 11 Dec (D98).
 - [x] ~~**O-4** Backup bucket and `age` key~~ — dropped 11 Dec (D98).
-- [ ] **O-5** Sentry project (free plan); DSN and a build-only token in Vercel → unblocks B-06.
+- [x] ~~**O-5** Sentry project~~ — dropped 11 Dec (D99).
 - [x] **O-6** Vercel: Pro plan, env vars `APP_URL`, `SUPABASE_SECRET_KEY`, `BREVO_*`, `CRON_SECRET`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, region `sin1` (owner, 11 Dec).
 - [x] **O-7** Supabase Auth URLs: Site URL `https://civpms.prannsss.dev` (auth logs show it is set, 10 Dec); confirm Redirect URLs `https://civpms.prannsss.dev/**` + `http://localhost:3000/**`, then re-paste `confirm-signup.html` (now `next={{ .RedirectTo }}`) and test the emails (HANDOFF §5.4).
 - [x] **O-8** Brevo sender `no-reply@civpms.prannsss.dev` with SPF/DKIM/DMARC, then Supabase custom SMTP through Brevo (until then sign-up emails only reach Supabase team members).
@@ -40,7 +40,7 @@ Detail: [ROADMAP §2](ROADMAP.md#2-before-phase-2).
 - [x] ~~**B-03** Staging~~ — dropped 11 Dec (D98): tests use tagged records on the live database and remove them afterwards.
 - [x] ~~**B-04** Nightly encrypted off-site backup~~ — dropped 11 Dec (D98). Accepted risk: no backup until Supabase Pro at go-live.
 - [x] **B-05** Web CI `.github/workflows/web.yml`: secret-key guard (`npm run check:secrets`), lint, typecheck, Vitest, build, `npm audit`. Gitleaks not added yet (its action needs a pinned SHA we could not verify from here); GitHub secret scanning covers the public repo meanwhile.
-- [ ] **B-06** Error reporting with Sentry (needs O-5).
+- [x] ~~**B-06** Error reporting with Sentry~~ — dropped 11 Dec (D99): server errors are found in Vercel's runtime logs by their reference id.
 - [x] **B-07** Pin Vercel functions to `sin1` in `vercel.json` (`"regions": ["sin1"]`).
 - [ ] **B-08** Small debt, partly done: the WBS minimap is already hidden below `sm`. `{{ .RedirectTo }}` in `confirm-signup.html` is done (10 Dec). The register-based `FormField` is not built; forms use `Field` with `register()`, which is the rule in CLAUDE.md.
 - [x] **B-09** Offline clean-up for D7: the "Offline sync conflicts" row is removed from the notification settings; D7 stays in `docs/DECISIONS.md`.
