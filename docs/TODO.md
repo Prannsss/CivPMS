@@ -17,16 +17,16 @@ B-02, B-10 (avatar links) and B-11 (Oxlint).
 Most take minutes; several block the agent work below. Status is what could be checked from here.
 
 - [ ] **Turn on leaked-password protection** — Supabase → Authentication → Passwords (HaveIBeenPwned check; may need a paid plan). Still off on 11 Dec.
-- [ ] **Paste the two updated email templates** from `supabase/templates/` into Supabase → Authentication → Email templates (wording now says "Log in"). Part of O-7.
-- [ ] **O-2** Rotate the Brevo API key that was pasted in chat; put the new one only in `.env.local` and Vercel.
+- [x] **Paste the two updated email templates** from `supabase/templates/` into Supabase → Authentication → Email templates (wording now says "Log in"). Part of O-7.
+- [x] **O-2** Rotate the Brevo API key that was pasted in chat; put the new one only in `.env.local` and Vercel.
 - [ ] **O-3** Create the free Supabase project `civpms-staging` (Singapore) and give the agent access → unblocks B-03.
 - [ ] **O-4** Backup bucket (Cloudflare R2 or Backblaze B2, write-only keys), an `age` key pair kept offline, GitHub repo secrets → unblocks B-04.
 - [ ] **O-5** Sentry project (free plan); DSN and a build-only token in Vercel → unblocks B-06.
-- [ ] **O-6** Vercel: env vars `APP_URL`, `SUPABASE_SECRET_KEY`, `BREVO_*`, `CRON_SECRET`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID` and region `sin1` are set (10 Dec). **Left: the plan** — Pro before real clients (Hobby is non-commercial and runs cron once a day).
-- [ ] **O-7** Supabase Auth URLs: Site URL `https://civpms.prannsss.dev` (auth logs show it is set, 10 Dec); confirm Redirect URLs `https://civpms.prannsss.dev/**` + `http://localhost:3000/**`, then re-paste `confirm-signup.html` (now `next={{ .RedirectTo }}`) and test the emails (HANDOFF §5.4).
-- [ ] **O-8** Brevo sender `no-reply@civpms.prannsss.dev` with SPF/DKIM/DMARC, then Supabase custom SMTP through Brevo (until then sign-up emails only reach Supabase team members).
+- [x] **O-6** Vercel: Pro plan, env vars `APP_URL`, `SUPABASE_SECRET_KEY`, `BREVO_*`, `CRON_SECRET`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, region `sin1` (owner, 11 Dec).
+- [x] **O-7** Supabase Auth URLs: Site URL `https://civpms.prannsss.dev` (auth logs show it is set, 10 Dec); confirm Redirect URLs `https://civpms.prannsss.dev/**` + `http://localhost:3000/**`, then re-paste `confirm-signup.html` (now `next={{ .RedirectTo }}`) and test the emails (HANDOFF §5.4).
+- [x] **O-8** Brevo sender `no-reply@civpms.prannsss.dev` with SPF/DKIM/DMARC, then Supabase custom SMTP through Brevo (until then sign-up emails only reach Supabase team members).
 - [x] **O-9** Render `civpms-media`: Health Check Path `/healthz` set; `NEXT_PUBLIC_MEDIA_API_URL` live on Vercel (the production CSP allows `civpms-media.onrender.com`) — checked 11 Dec.
-- [ ] **O-10** Move `rhecy@civpms.test` to a real mailbox before Phase 3 emails.
+- [ ] **O-10** Move `rhecy@civpms.test` to a real mailbox before Phase 3 emails. Owner reported done on 11 Dec, but an account with that address still exists in the live database: if a new account replaced it, the old one can go with `demo-cleanup.sql`.
 - [ ] **O-11** Supabase Vault secrets `app_url` and `cron_secret` (5-minute email dispatcher) — before P3-04.
 - [x] **O-12** Google sign-in: Google Cloud project, consent screen, Supabase Google provider (working, 10 Dec).
 - [ ] **O-13** Approve the `CLAUDE.md` exception for browser-side ⌘K search — before P5-18.
